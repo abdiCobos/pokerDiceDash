@@ -46,6 +46,12 @@ function(APPLY_STANDARD_SETTINGS TARGET)
   target_compile_definitions(${TARGET} PRIVATE "$<$<NOT:$<CONFIG:Debug>>:NDEBUG>")
 endfunction()
 
+# Keep GLib macros (G_DEFINE_TYPE...) on the old API so the binary also runs on
+# older distros (Debian 12 ships GLib 2.74; newer headers emit
+# g_once_init_enter_pointer, added in 2.80). Applies to the runner and plugins.
+add_definitions(-DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_56
+                -DGLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_74)
+
 # Flutter library and tool build rules.
 set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")
 add_subdirectory(${FLUTTER_MANAGED_DIR})
