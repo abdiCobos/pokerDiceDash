@@ -72,6 +72,10 @@ ask the user which one is intended before "fixing" either.
 - Record: bribe +1, snitch +2 (kept for the table). Snitching: the bots raise on that player for 6
   hands (`isMarked`). Lawyer "Lic. Saúl Buenhombre" (a parody, never the TV character's name):
   once per table gets a jailed player out for half the chips they had.
+- Jail (LAN, everyone else jailed): no hand can be dealt, so each `jailWaitPerHand` (20 s) counts as one
+  jailed hand; revenge only counts real hands. Clients get `jailLeft` and `favor` so an heir keeps them.
+- A seat that joins mid-hand sits folded until the next deal; a seat that leaves and comes back
+  (token) is no longer "left" and keeps its chips.
 - Jail: alone -> the cell ("Sentencia: 5 años", "5 años después…") and a new table with 1000 each,
   bots keep their memory. LAN -> the seat sits out 2 hands (no RECOMPRAR) and comes back with 1000.
 - LAN: clients see the secrets (real, price, others' choices, tips) only at the reveal; actions go
@@ -107,7 +111,7 @@ High card < pair < two pair < trips < straight < flush < full house < quads < st
   intent `INSURANCE` value 1/0). 8 s (`insuranceTimeout`) then "no". Bots and away seats never insure.
   Dealer blackjack: insurance pays 2:1 (stake x3 back), outcome `SEGURO`; otherwise it is lost and
   the hand goes on. Settled in `_resolveRound` together with the hand. No even money.
-- Out of chips: Blackjack refills any seat at 0 to 1000 at the next round (humans, bots, LAN).
+- Out of chips: Blackjack refills any seat under 10 (the minimum bet) to 1000 at the next round (humans, bots, LAN).
   Poker: bots auto-rebuy 1000 at the next deal; a human at 0 is `isBankrupt` (sits out, RECOMPRAR
   button sends REBUY). If only ONE seat has chips the match is over: `matchWinnerId` (synced as
   `matchWinner`), status finished, no new hand and no watchdog restart until the host / local

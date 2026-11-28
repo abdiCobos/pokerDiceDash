@@ -96,4 +96,14 @@ void main() {
     await settle(tester, bj);
     await tester.pump(const Duration(seconds: 15));
   });
+
+  testWidgets('a seat left under the 10-chip minimum is refilled for the next round', (tester) async {
+    final bj = await deal(tester, ['A', 'K'], ['9', '7'], bet: 995); // dealer blackjack: 5 chips left
+    await settle(tester, bj);
+    expect(bj.localPlayer.chipBalance, 5);
+    bj.newRound();
+    expect(bj.localPlayer.chipBalance, 1000);
+    await tester.pump(const Duration(seconds: 15));
+  });
 }
+

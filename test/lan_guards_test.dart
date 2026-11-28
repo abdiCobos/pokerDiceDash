@@ -93,4 +93,59 @@ void main() {
     expect(await closed.timeout(const Duration(seconds: 10)), isTrue);
     socket.destroy();
   });
+
+  test('a newcomer mid-hand waits for the next deal; a player who comes back keeps the chips', () async {
+    GameProvider.turnTimeout = const Duration(seconds: 2);
+    addTearDown(() => GameProvider.turnTimeout = const Duration(seconds: 60));
+    final hostP2p = P2PService();
+    final luisP2p = P2PService();
+    final carlaP2p = P2PService();
+    final host = GameProvider(p2pService: hostP2p)
+      ..setHost(true)
+      ..setMultiplayer(true)
+      ..setGameMode(GameMode.texasHoldem)
+      ..setPlayerName('Ana');
+    addTearDown(() async {
+      host.exitGame();
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      host.dispose();
+      await luisP2p.dispose();
+      await carlaP2p.dispose();
+      await hostP2p.dispose();
+    });
+    await hostP2p.startAdvertising('t|1/8|0|0|texasHoldem');
+    final ep = '127.0.0.1:${hostP2p.hostPort}';
+    Future<void> join(P2PService p2p, String name, String token) async {
+      expect(await p2p.connectToHost('127.0.0.1', hostP2p.hostPort!), isTrue);
+      await p2p.sendMessage(ep, {'type': 'JOIN_REQUEST', 'playerName': name, 'password': '', 'token': token, 'endpointId': ep});
+    }
+
+    await join(luisP2p, 'Luis', 'luis-token');
+    await waitFor(() => host.players.length == 2, reason: 'Luis seated');
+    final luis = host.players.firstWhere((p) => p.name == 'Luis');
+    host.startMatch();
+    await waitFor(() => host.state.status == GameStatus.betting, reason: 'hand dealt');
+
+    // 1: Carla arrives mid-hand with no cards: she must not be able to win this pot.
+    await join(carlaP2p, 'Carla', 'carla-token');
+    await waitFor(() => host.players.length == 3, reason: 'Carla seated');
+    expect(host.players.firstWhere((p) => p.name == 'Carla').isFolded, isTrue);
+
+    // 2: Luis leaves on purpose and comes straight back: the next deal keeps his chips.
+    await luisP2p.sendMessage(ep, {'type': 'LEAVE'});
+    await waitFor(() => luis.isAway, reason: 'Luis away');
+    await luisP2p.sendMessage(ep, {'type': 'JOIN_REQUEST', 'playerName': 'Luis', 'password': '', 'token': 'luis-token', 'endpointId': ep});
+    await waitFor(() => !luis.isAway, reason: 'Luis back');
+    final round = host.roundCounter;
+    // Ana folds on her turns; Luis's idle turns are played by the turn clock.
+    while (host.roundCounter == round) {
+      final idx = host.state.currentPlayerIndex;
+      if (idx >= 0 && host.players[idx].id == host.localPlayerId && host.state.status == GameStatus.betting && !host.isBetting) {
+        host.fold(host.localPlayerId);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(luis.chipBalance, greaterThan(0));
+  }, timeout: const Timeout(Duration(seconds: 60)));
 }
+

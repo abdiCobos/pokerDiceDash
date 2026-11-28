@@ -306,6 +306,8 @@ void main() {
 
   test('LAN: a client surrenders over the network, sits out two hands and comes back with 1000', () async {
     await GameSettings().setTheme(TableTheme.garito);
+    GameProvider.jailWaitPerHand = const Duration(seconds: 2);
+    addTearDown(() => GameProvider.jailWaitPerHand = const Duration(seconds: 20));
     final hostP2p = P2PService()..preferredPort = 47950;
     final clientP2p = P2PService()..preferredPort = 47951;
     final ana = GameProvider(p2pService: hostP2p);
@@ -385,6 +387,9 @@ void main() {
     ana.raidChoose(ana.localPlayerId, RaidChoice.hide, 0);
     await until(() => luis.raid?.phase == RaidPhase.reveal, 'the reveal reaches the client');
     expect(luis.raid!.outcomes[luisId]!.$1, RaidOutcome.jailed, reason: 'the choice travelled to the host');
+    // The client knows the hands left too, so a client that inherits the room keeps them.
+    await until(() => (luis.exportGameState()['jailLeft'] as Map)[luisId] == PoliceRaid.jailHands,
+        'the client knows the hands left', seconds: 10);
     await until(() => ana.raid == null, 'the raid ends');
     expect(ana.isJailed(luisId), isTrue);
     luis.rebuyLocalPlayer();

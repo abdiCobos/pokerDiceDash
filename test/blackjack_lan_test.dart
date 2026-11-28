@@ -227,4 +227,27 @@ void main() {
       return host.bj.phase == BlackjackPhase.roundEnd;
     }, timeout: const Duration(seconds: 30), reason: 'round end with an away seat');
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('a client who leaves and comes back gets a Blackjack seat again', () async {
+    final (host, client) = await _connect();
+    addTearDown(() async {
+      await client.close();
+      await host.close();
+    });
+    final luis = client.bj.localPlayerId;
+    host.bj.startMatch();
+    await waitFor(() => host.bj.players.any((p) => p.id == luis), reason: 'seated');
+    final ep = '127.0.0.1:${host.p2p.hostPort}';
+    await client.p2p.sendMessage(ep, {'type': 'LEAVE'});
+    await waitFor(() => !host.bj.players.any((p) => p.id == luis), reason: 'the empty seat goes');
+    await client.p2p.sendMessage(ep, {
+      'type': 'JOIN_REQUEST',
+      'playerName': 'Luis',
+      'password': '',
+      'token': client.lobby.playerToken,
+      'endpointId': ep,
+    });
+    await waitFor(() => host.bj.players.any((p) => p.id == luis), reason: 'back at the table');
+  }, timeout: const Timeout(Duration(seconds: 60)));
 }
+

@@ -313,7 +313,12 @@ class BlackjackProvider extends ChangeNotifier {
         addRemotePlayer(e.seatId, e.name);
       case SeatEventKind.back:
         _away.remove(e.seatId);
-        _logAndNotify('seatBack');
+        _leaving.remove(e.seatId);
+        if (!players.any((p) => p.id == e.seatId)) {
+          addRemotePlayer(e.seatId, e.name); // the seat was already removed: give it back
+        } else {
+          _logAndNotify('seatBack');
+        }
       case SeatEventKind.away:
         _away.add(e.seatId);
         _logAndNotify('seatAway');
@@ -321,7 +326,9 @@ class BlackjackProvider extends ChangeNotifier {
         _maybeDealWhenEveryoneBet();
       case SeatEventKind.left:
         final idx = players.indexWhere((p) => p.id == e.seatId);
-        if (idx >= 0 && players[idx].totalBet == 0) {
+        // Removing a seat moves the turn index, so only between rounds.
+        const between = {BlackjackPhase.waiting, BlackjackPhase.betting, BlackjackPhase.roundEnd};
+        if (idx >= 0 && players[idx].totalBet == 0 && between.contains(_state.phase)) {
           _state = _state.copyWith(players: [...players]..removeAt(idx));
           _logAndNotify('seatLeft');
         } else {
@@ -1105,7 +1112,8 @@ class BlackjackProvider extends ChangeNotifier {
       _away.removeAll(_leaving);
       _leaving.clear();
       for (var i = 0; i < updated.length; i++) {
-        final balance = updated[i].chipBalance <= 0 && !updated[i].isDealer ? 1000 : updated[i].chipBalance;
+        // Under the 10-chip minimum bet a seat could never bet again: refill it.
+        final balance = updated[i].chipBalance < 10 && !updated[i].isDealer ? 1000 : updated[i].chipBalance;
         updated[i] = updated[i].copyWith(
           chipBalance: balance,
           hands: [BlackjackHand()],

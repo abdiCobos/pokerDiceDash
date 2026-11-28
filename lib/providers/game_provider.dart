@@ -875,6 +875,9 @@ class GameProvider extends ChangeNotifier {
   /// LAN: hands a jailed player still sits out, and the extra chips owed by the boss.
   final Map<String, int> _jail = {};
   final Map<String, int> _favor = {};
+
+  /// LAN, everyone else jailed: how long one jailed hand lasts when none can be dealt.
+  static Duration jailWaitPerHand = const Duration(seconds: 20); // shortened by tests
   bool isJailed(String playerId) => _jail.containsKey(playerId);
 
   /// The lawyer gets each player out of jail once per table.
@@ -1097,6 +1100,7 @@ class GameProvider extends ChangeNotifier {
           _p2pService.disconnectEndpoint(old);
         }
         existing.isAway = false;
+        _leftSeats.remove(seatId); // came back: the next deal must not empty the seat
         _endpointPlayer[endpointId] = seatId;
         if (listenPort != null) _seatListenPort[seatId] = listenPort;
         AppLogger().log('Jugador ${existing.name} recupera su asiento $seatId');
@@ -1129,6 +1133,7 @@ class GameProvider extends ChangeNotifier {
       name: playerName.isEmpty ? 'Jugador $playerId' : playerName,
       chipBalance: 1000,
       isLocal: false,
+      isFolded: _matchStarted, // no cards in the running hand: plays from the next deal
     ));
     _endpointPlayer[endpointId] = playerId;
     if (key.isNotEmpty) _tokenToPlayer[key] = playerId;
@@ -2697,14 +2702,6 @@ class GameProvider extends ChangeNotifier {
         p.isFolded = false;
       }
     }
-    for (final id in _revenge.keys.toList()) {
-      final left = _revenge[id]! - 1;
-      if (left <= 0) {
-        _revenge.remove(id);
-      } else {
-        _revenge[id] = left;
-      }
-    }
     // Mark bankrupt players
     for (final player in _players) {
       if (player.chipBalance <= 0) {
@@ -2724,11 +2721,21 @@ class GameProvider extends ChangeNotifier {
     final activePlayers = _players.where((p) => !p.isBankrupt && p.chipBalance > 0).toList();
 
     if (activePlayers.length == 1 && _jail.isNotEmpty) {
-      // Everybody else is in jail for now: wait for them instead of ending the match.
+      // Everybody else is in jail and no hand can be played: each wait stands for one hand
+      // in jail, so it takes about as long as a hand (it was 2 s: "2 hands" lasted 4 s).
       notifyListeners();
       broadcastState();
-      scheduleNewRound(delay: const Duration(seconds: 2));
+      scheduleNewRound(delay: jailWaitPerHand);
       return;
+    }
+    // The mafia's revenge counts real hands only.
+    for (final id in _revenge.keys.toList()) {
+      final left = _revenge[id]! - 1;
+      if (left <= 0) {
+        _revenge.remove(id);
+      } else {
+        _revenge[id] = left;
+      }
     }
     if (activePlayers.length == 1) {
       // Everybody else is out of chips: announce the winner, nobody is reset behind their back.
@@ -3345,6 +3352,9 @@ class GameProvider extends ChangeNotifier {
       'raid': _raid?.toMap(forPlayerId: forPlayerId, full: !mask),
       'roulette': _roulette?.toMap(),
       'jail': _jail.keys.toList(),
+      // Hands left and the scapegoat's +500: a client that inherits the room needs them.
+      'jailLeft': _jail,
+      'favor': _favor,
       'lawyerUsed': _lawyerUsedBy.toList(),
       'phase': _state.phase.name,
       'status': _state.status.name,
@@ -3564,10 +3574,21 @@ class GameProvider extends ChangeNotifier {
     }
     _roulette = spin;
     final jail = state['jail'];
-    if (jail is List) {
+    final jailLeft = state['jailLeft'];
+    if (jailLeft is Map) {
       _jail
         ..clear()
-        ..addAll({for (final id in jail) id as String: 1});
+        ..addAll({for (final e in jailLeft.entries) e.key.toString(): (e.value as num).toInt()});
+    } else if (jail is List) {
+      _jail
+        ..clear()
+        ..addAll({for (final id in jail) id as String: 1}); // hosts before 1.4.1 send ids only
+    }
+    final favor = state['favor'];
+    if (favor is Map) {
+      _favor
+        ..clear()
+        ..addAll({for (final e in favor.entries) e.key.toString(): (e.value as num).toInt()});
     }
     final lawyers = state['lawyerUsed'];
     if (lawyers is List) {
