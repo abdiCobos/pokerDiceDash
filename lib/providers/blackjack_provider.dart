@@ -20,7 +20,6 @@ class BlackjackProvider extends ChangeNotifier {
   BlackjackPlayer? get dealer => players.cast<BlackjackPlayer?>().firstWhere((p) => p!.isDealer, orElse: () => null);
   List<BlackjackPlayer> get activePlayers => players.where((p) => !p.isDealer).toList();
   List<BlackjackPlayer> get botPlayers => players.where((p) => p.isBot).toList();
-  List<BlackjackPlayer> get humanOnlyPlayers => players.where((p) => !p.isDealer && !p.isBot).toList();
   BlackjackPlayer get localPlayer => players.firstWhere(
         (p) => p.isLocal,
         // A client can render before the host's first state names its seat.
@@ -28,7 +27,6 @@ class BlackjackProvider extends ChangeNotifier {
       );
   BlackjackPhase get phase => _state.phase;
   int get currentPlayerIndex => _state.currentPlayerIndex;
-  String? get message => _state.message;
   bool _isMultiplayer = false;
   bool get isMultiplayer => _isMultiplayer;
   bool _isHost = true;
@@ -134,7 +132,6 @@ class BlackjackProvider extends ChangeNotifier {
       'phase': _state.phase.name,
       'currentPlayerIndex': _state.currentPlayerIndex,
       'currentHandIndex': _state.currentHandIndex,
-      'message': _state.message,
       'deckCount': _state.deck.length,
       'away': _away.toList(),
       'roundOutcome': _roundOutcome,
@@ -163,7 +160,11 @@ class BlackjackProvider extends ChangeNotifier {
     final p2p = _p2p;
     if (p2p == null || !_isHost || _disposed) return;
     _seq++;
-    p2p.broadcastMessage({'type': 'BJ_STATE', 'session': _session, 'seq': _seq, 'state': exportState()});
+    final msg = {'type': 'BJ_STATE', 'session': _session, 'seq': _seq, 'state': exportState()};
+    // Seated connections only: a socket that failed the password must not watch the table.
+    for (final ep in _lobby?.seatedEndpoints.toList() ?? const <String>[]) {
+      p2p.sendMessage(ep, msg);
+    }
   }
 
   /// Applies a host snapshot on a client.
@@ -198,7 +199,6 @@ class BlackjackProvider extends ChangeNotifier {
       currentPlayerIndex: (st['currentPlayerIndex'] as num?)?.toInt() ?? 0,
       currentHandIndex: (st['currentHandIndex'] as num?)?.toInt() ?? 0,
       phase: phase,
-      message: st['message'] as String?,
     );
     final nowCards = list.fold<int>(0, (n, p) => n + p.hands.fold<int>(0, (m, h) => m + h.cards.length));
     if (nowCards > previousCards) SoundService().cardMix();
@@ -275,7 +275,8 @@ class BlackjackProvider extends ChangeNotifier {
     if (_isHost) {
       final sender = msg['_senderEndpointId'] as String? ?? '';
       if (type == 'BJ_HELLO') {
-        _sendStateNow();
+        // From a seat only, and coalesced: a flood of hellos must not flood every player.
+        if (_lobby?.seatForEndpoint(sender) != null) _scheduleBroadcast();
         return;
       }
       if (type == 'BJ_ACTION') {
@@ -509,7 +510,7 @@ class BlackjackProvider extends ChangeNotifier {
 
   CardModel _draw() {
     if (_state.deck.length < 20) {
-      _state = _state.copyWith(deck: _freshDeck(), message: 'Barajando 6 mazos nuevos...', clearMessage: false);
+      _state = _state.copyWith(deck: _freshDeck());
       AppLogger().log('BJ:Reshuffle - quedaban ${_state.deck.length} cartas - barajando otros 6 mazos');
     }
     final card = _state.deck.last;
@@ -707,6 +708,7 @@ class BlackjackProvider extends ChangeNotifier {
   }
 
   void _advanceToNextActivePlayer() {
+    if (_disposed) return; // a delayed step after leaving the table: stop the chain
     // Delayed calls can arrive twice (stand + auto-stand) or after the round moved on.
     if (_state.phase != BlackjackPhase.playerTurn) return;
     try {
@@ -758,6 +760,7 @@ class BlackjackProvider extends ChangeNotifier {
   /// Plays one action for a bot and, if its hand is still open, schedules the
   /// next one. Every bot turn must end in a finished hand or the round freezes.
   void _autoPlayBot(String playerId) {
+    if (_disposed) return; // a delayed step after leaving the table: stop the chain
     try {
       if (!_isTurnOf(playerId)) return;
       final pIdx = players.indexWhere((p) => p.id == playerId);
@@ -903,7 +906,7 @@ class BlackjackProvider extends ChangeNotifier {
       final pIdx = players.indexWhere((p) => p.id == playerId);
       if (pIdx < 0) return;
       final p = players[pIdx];
-      if (!p.canSplit) return;
+      if (!p.canSplit || p.hands[0].isFinished) return; // not after standing
       final betPerHand = p.hands[0].betAmount;
       if (p.chipBalance < betPerHand) return;
       final cards = p.hands[0].cards;
@@ -937,6 +940,7 @@ class BlackjackProvider extends ChangeNotifier {
   }
 
   void _startDealerTurn() {
+    if (_disposed) return; // a delayed step after leaving the table: stop the chain
     // Only once per round: a second dealer sequence would close the NEXT round
     // (betting -> roundEnd without the other bets).
     if (_state.phase != BlackjackPhase.playerTurn && _state.phase != BlackjackPhase.dealing) return;
@@ -955,6 +959,7 @@ class BlackjackProvider extends ChangeNotifier {
   }
 
   void _dealerPlay() {
+    if (_disposed) return; // a delayed step after leaving the table: stop the chain
     if (_state.phase != BlackjackPhase.dealerTurn) return;
     try {
       AppLogger().log('BJ:_dealerPlay');
@@ -977,6 +982,7 @@ class BlackjackProvider extends ChangeNotifier {
   }
 
   void _dealerDrawCardSequential(int dIdx, BlackjackHand hand) {
+    if (_disposed) return; // a delayed step after leaving the table: stop the chain
     if (_state.phase != BlackjackPhase.dealerTurn) return;
     if (hand.handValue >= 17) {
       if (hand.handValue > 21) hand.isBusted = true; // shown as "BUST" on the dealer badge
@@ -998,6 +1004,7 @@ class BlackjackProvider extends ChangeNotifier {
   }
 
   void _resolveRound() {
+    if (_disposed) return; // a delayed step after leaving the table: stop the chain
     if (_state.phase != BlackjackPhase.dealerTurn) return;
     try {
       AppLogger().log('BJ:_resolveRound');
@@ -1005,7 +1012,6 @@ class BlackjackProvider extends ChangeNotifier {
       if (dIdx < 0) return;
       final dealerVal = players[dIdx].hands[0].handValue;
       final dealerNatural = players[dIdx].hands[0].isNatural;
-      final results = <String, String>{};
       final outcome = <String, String>{};
       final net = <String, int>{};
       var finalPlayers = <BlackjackPlayer>[...players];
@@ -1016,6 +1022,7 @@ class BlackjackProvider extends ChangeNotifier {
         for (var h = 0; h < p.hands.length; h++) {
           final hand = p.hands[h];
           if (hand.cards.isEmpty) continue;
+          // Blackjack pays 3:2 (x2.5 back), rounded down like a casino: no half chips.
           int winAmount = 0;
           if (hand.isBusted) {
             winAmount = 0;
@@ -1023,9 +1030,9 @@ class BlackjackProvider extends ChangeNotifier {
             // Dealer blackjack beats everything except another blackjack (push).
             winAmount = hand.isBlackjack ? hand.betAmount : 0;
           } else if (dealerVal > 21) {
-            winAmount = hand.isBlackjack ? (hand.betAmount * 2.5).round() : hand.betAmount * 2;
+            winAmount = hand.isBlackjack ? hand.betAmount * 5 ~/ 2 : hand.betAmount * 2;
           } else if (hand.isBlackjack) {
-            winAmount = (hand.betAmount * 2.5).round();
+            winAmount = hand.betAmount * 5 ~/ 2;
           } else if (hand.isCharlie) {
             winAmount = hand.betAmount * 2;
           } else if (hand.handValue > dealerVal) {
@@ -1040,27 +1047,6 @@ class BlackjackProvider extends ChangeNotifier {
         final insurancePay = insured > 0 && dealerNatural ? insured * 3 : 0;
         final netChange = totalWinnings - p.totalBet + insurancePay - insured;
         p = p.copyWith(chipBalance: p.chipBalance + totalWinnings + insurancePay);
-        var result = '';
-        if (dealerNatural) {
-          result = p.isBlackjack ? 'Blackjack contra blackjack: empate' : 'Blackjack del crupier - Pierdes ${p.totalBet}';
-        } else if (p.hands.any((h) => h.isBusted)) {
-          result = 'Bust - Pierdes ${p.totalBet}';
-        } else if (dealerVal > 21) {
-          result = 'Dealer bust - Ganas ${netChange > 0 ? "+$netChange" : netChange}';
-        } else if (p.isBlackjack) {
-          result = 'Blackjack! Ganas +${netChange}';
-        } else if (p.hands.any((h) => h.isCharlie)) {
-          result = '5-Card Charlie! Ganas +${netChange}';
-        } else if (p.hands.any((h) => h.handValue > dealerVal)) {
-          result = 'Ganas con: ${p.hands.map((h) => h.handValue.toString()).join(" & ")} vs $dealerVal - +${netChange}';
-        } else if (p.hands.any((h) => h.handValue == dealerVal)) {
-          result = 'Empate ${p.hands[0].handValue} - Recuperas ${totalWinnings}';
-        } else {
-          result = 'Dealer gana con: $dealerVal - Pierdes ${p.totalBet}';
-        }
-        if (insured > 0) result += dealerNatural ? ' · Seguro +${insured * 2}' : ' · Seguro -$insured';
-        AppLogger().log('BJ:result $i: $result');
-        results[p.id] = result;
         final played = p.hands.where((h) => h.cards.isNotEmpty).toList();
         if (played.isNotEmpty) {
           net[p.id] = netChange;
@@ -1076,10 +1062,9 @@ class BlackjackProvider extends ChangeNotifier {
         }
         finalPlayers[i] = p;
       }
-      final msgs = results.values.join('\n');
       _roundOutcome = outcome;
       _roundNet = net;
-      _state = _state.copyWith(players: finalPlayers, phase: BlackjackPhase.roundEnd, message: msgs);
+      _state = _state.copyWith(players: finalPlayers, phase: BlackjackPhase.roundEnd);
       _playResultSound();
       _logAndNotify('_resolveRound');
       if (_isMultiplayer && _isHost) {

@@ -60,6 +60,10 @@ class GameProvider extends ChangeNotifier {
   /// Client side: secret id that lets us reclaim our seat after a reconnect.
   String? _playerToken;
   String get playerToken => _playerToken ??= _randomToken();
+
+  /// A fresh token for each room we join: a host only ever learns the token for its own
+  /// room, so it cannot replay it to take our seat in another room (or skip its password).
+  void newPlayerToken() => _playerToken = _randomToken();
   String _randomToken() {
     final r = Random.secure();
     return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
@@ -212,6 +216,7 @@ class GameProvider extends ChangeNotifier {
 
   /// Seat bound to a connected socket (host side), or null.
   String? seatForEndpoint(String endpointId) => _endpointPlayer[endpointId];
+  Iterable<String> get seatedEndpoints => _endpointPlayer.keys;
 
   /// Seats currently connected (host side): seatId -> player name.
   Map<String, String> get connectedSeats => {
@@ -257,8 +262,11 @@ class GameProvider extends ChangeNotifier {
       final gone = !_matchStarted || _leftSeats.contains(seatId);
       _emitSeat(gone ? SeatEventKind.left : SeatEventKind.away, seatId, seatName, endpointId);
       if (!_matchStarted) {
-        // Still in the waiting room: just free the seat.
+        // Still in the waiting room: just free the seat (and its token, or the list would
+        // grow with every join and leave and travel to everyone in the roster).
         _players.removeWhere((x) => x.id == seatId);
+        _tokenToPlayer.removeWhere((_, v) => v == seatId);
+        _seatListenPort.remove(seatId);
         updateAdvertisedName();
         notifyListeners();
         _sendRoster();
@@ -1052,6 +1060,7 @@ class GameProvider extends ChangeNotifier {
 
   /// Seats at one table, bots included (the seat layout draws up to 8).
   static const maxSeats = 8;
+  static const maxNameLength = 24;
 
   /// The room name travels in the mDNS name, split by '|': it must not contain one.
   static String cleanRoomName(String name) => name.replaceAll('|', '').trim();
@@ -1084,6 +1093,8 @@ class GameProvider extends ChangeNotifier {
   void assignSeatToClient(String endpointId, {String playerName = '', String token = '', int? listenPort}) {
     AppLogger().log('assignSeatToClient: endpointId=$endpointId');
     if (!_isHost) return;
+    // A huge name would go out in every state update and choke the room.
+    if (playerName.length > maxNameLength) playerName = playerName.substring(0, maxNameLength);
 
     // Reconnection: a known token reclaims its previous seat.
     final key = token.isEmpty ? '' : _tokenKey(token);
@@ -1469,39 +1480,6 @@ class GameProvider extends ChangeNotifier {
     });
 
   }
-
-
-
-  void addPlayer(PlayerModel player) {
-
-    _players.add(player);
-
-    notifyListeners();
-
-  }
-
-
-
-  void removePlayer(String id) {
-
-    _players.removeWhere((p) => p.id == id);
-
-    notifyListeners();
-
-  }
-
-
-
-  void updateStatus(GameStatus status) {
-
-    _state = _state.copyWith(status: status);
-
-    notifyListeners();
-
-  }
-
-
-
   void nextTurn() {
 
     if (_players.isEmpty) return;
@@ -2475,41 +2453,6 @@ class GameProvider extends ChangeNotifier {
     notifyListeners();
 
   }
-
-
-
-  void addToPot(int amount) {
-
-    notifyListeners();
-
-  }
-
-
-
-  void dealCardToPlayer(String playerId, CardModel card) {
-
-    final player = _players.firstWhere((p) => p.id == playerId);
-
-    player.hand = [...player.hand, card];
-
-    notifyListeners();
-
-  }
-
-
-
-  void updateChipBalance(String playerId, int amount) {
-
-    final player = _players.firstWhere((p) => p.id == playerId);
-
-    player.chipBalance += amount;
-
-    notifyListeners();
-
-  }
-
-
-
   void startMatch() {
 
     if (!_isHost || _players.length < 2) return;
@@ -3236,7 +3179,8 @@ class GameProvider extends ChangeNotifier {
     final idx = _players.indexWhere((p) => p.id == playerId);
     if (idx < 0) { AppLogger().error('REBUY_FAIL: playerId=$playerId not found'); return; }
     final player = _players[idx];
-    if (!player.isBankrupt) return; // remote input: only a broke seat may rebuy
+    // Remote input: only a broke seat may rebuy, and never once the match has a winner.
+    if (!player.isBankrupt || _matchWinnerId != null) return;
     final handOver = _state.status == GameStatus.finished || _state.phase == PokerPhase.showdown;
     player.chipBalance = 1000;
     player.isBankrupt = false;
@@ -3394,7 +3338,8 @@ class GameProvider extends ChangeNotifier {
 
   void _sendStateNow() {
     if (!_isHost || _isDisposed || _gameMode == GameMode.blackjack) return;
-    final endpoints = _p2pService.connectedEndpoints;
+    // Seated connections only: a socket that failed the password must not watch the table.
+    final endpoints = _endpointPlayer.keys.toList();
     if (endpoints.isEmpty) return;
     _stateSeq++;
     for (final ep in endpoints) {
@@ -3663,6 +3608,9 @@ class GameProvider extends ChangeNotifier {
         AppLogger().log('Accion ignorada (no es su turno): $action $playerId');
         return;
       }
+      // While a dice event runs (6+6 all-in, 1+1 swap, 1+6 discard) nobody acts: a client
+      // that calls in that window would dodge the forced all-in.
+      if (_diceEventBusy || _isChaosSwapping) return;
       // Each action only in its step: bets while betting, the roll while rolling.
       final wanted = action == 'ROLL_DICE' ? GameStatus.diceTurn : GameStatus.betting;
       if (_state.status != wanted) {

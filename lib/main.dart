@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'providers/game_provider.dart';
 import 'services/p2p_service.dart';
 import 'services/logger_service.dart';
@@ -22,7 +21,6 @@ void main() async {
   ]);
   final p2pService = P2PService();
 
-  final prefs = await SharedPreferences.getInstance();
   await GameSettings().load();
 
   runApp(
@@ -30,14 +28,13 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => GameProvider(p2pService: p2pService)),
       ],
-      child: PokerDiceDashApp(prefs: prefs),
+      child: const PokerDiceDashApp(),
     ),
   );
 }
 
 class PokerDiceDashApp extends StatelessWidget {
-  final SharedPreferences prefs;
-  const PokerDiceDashApp({super.key, required this.prefs});
+  const PokerDiceDashApp({super.key});
 
   @override
   Widget build(BuildContext context) {

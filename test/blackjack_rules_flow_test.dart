@@ -105,5 +105,20 @@ void main() {
     expect(bj.localPlayer.chipBalance, 1000);
     await tester.pump(const Duration(seconds: 15));
   });
+
+  testWidgets('3:2 on an odd bet rounds down (no half chips); no split after standing', (tester) async {
+    var bj = await deal(tester, ['9', '7'], ['A', 'K'], bet: 25);
+    await settle(tester, bj);
+    expect(bj.roundNet['0'], 37);
+    await tester.pump(const Duration(seconds: 15));
+
+    bj = await deal(tester, ['9', '7'], ['8', '8']);
+    bj.stand('0');
+    bj.splitPair('0');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(bj.localPlayer.hands.length, 1);
+    await settle(tester, bj);
+    await tester.pump(const Duration(seconds: 15));
+  });
 }
 

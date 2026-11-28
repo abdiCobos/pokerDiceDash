@@ -140,10 +140,6 @@ High card < pair < two pair < trips < straight < flush < full house < quads < st
 - Tests: `test/pot_calculator_test.dart`, `test/poker_rules_test.dart`,
   `test/blackjack_rules_flow_test.dart` (each one was checked to FAIL on the old code).
 
-## Still open
-- 6+6 forced all-in and 2+1 "Blackjack event" in Dice Dash are TODOs (not implemented).
-- `lib/services/bot_service.dart` `decideAction` is dead code (only `getBotName` is used).
-
 ## Bots (2026-10-21)
 - Poker: `lib/services/poker_bot_ai.dart` (`PokerBotBrain`, pure Dart). Monte Carlo equity vs
   the live opponents (120/260/450 samples for Fácil/Normal/Difícil, easy adds noise), pot odds,

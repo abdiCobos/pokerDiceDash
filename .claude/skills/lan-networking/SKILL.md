@@ -84,3 +84,7 @@ Reuse `P2PService` framing and the GameProvider host/client pattern; add the mod
   included, advertised as `count/8`), else JOIN_REJECTED `room_full`; '|' is stripped from room names.
 - Seat tokens are stored and shared (ROSTER `tokens`, to every client) only as SHA-256 hashes (`_tokenKey`):
   a heir can recognise a returning player but cannot replay a token to steal a seat. No name-based seat claim.
+- State (STATE_UPDATE, BJ_STATE) goes only to seated sockets (`seatedEndpoints`); BJ_HELLO only from a seat,
+  coalesced. Remote turn actions are refused while a dice event runs (`_diceEventBusy`, chaos swap).
+  Names are cut to `maxNameLength` (24). A client uses a fresh token per room joined (`newPlayerToken`),
+  and a seat freed before the match forgets its token and listen port.

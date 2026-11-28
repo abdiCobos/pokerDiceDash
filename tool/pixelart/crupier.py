@@ -8,7 +8,6 @@ viewer. Frames (assets/images/ruleta/crupier_<f>.png):
   wink    one eye closed
   spin    right hand raised, flicking the ball
   laugh   happy closed eyes, open smile (a win)
-Also writes chip.png (a small casino chip, 12x12) for the betting board.
 
     python tool/pixelart/crupier.py                 -> every sprite
     python tool/pixelart/crupier.py --preview DIR   -> also an 8x contact sheet
@@ -247,21 +246,6 @@ def crupier(frame):
     return c.image()
 
 
-def chip():
-    im = Image.new('RGBA', (12, 12), (0, 0, 0, 0))
-    for y in range(12):
-        for x in range(12):
-            d = math.hypot(x - 5.5, y - 5.5)
-            if d <= 5.6:
-                col = (200, 30, 40) if d > 3.4 else (240, 230, 220)
-                if d > 3.4 and int(math.degrees(math.atan2(y - 5.5, x - 5.5)) // 45) % 2 == 0:
-                    col = (250, 246, 240)
-                if d > 5.0:
-                    col = (110, 14, 20)
-                im.putpixel((x, y), col + (255,))
-    return im
-
-
 FRAMES = ['smile', 'blink', 'wink', 'spin', 'laugh']
 
 
@@ -273,7 +257,6 @@ def main():
         im = crupier(f)
         im.save(os.path.join(out, f'crupier_{f}.png'), optimize=True)
         tiles.append(im)
-    chip().save(os.path.join(out, 'chip.png'), optimize=True)
     print('saved', len(tiles), 'frames')
     if '--preview' in sys.argv:
         d = sys.argv[sys.argv.index('--preview') + 1]

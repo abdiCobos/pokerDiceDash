@@ -22,10 +22,6 @@ enum PokerPhase {
   showdown,
 }
 
-// TODO: Blackjack 21 — Si dados == 2 y 1, activar evento especial:
-// Repartir 2 cartas extra al jugador del turno y habilitar
-// una apuesta flash (solo válida durante ese turno).
-
 class GameState {
   final GameStatus status;
   final int currentPlayerIndex;

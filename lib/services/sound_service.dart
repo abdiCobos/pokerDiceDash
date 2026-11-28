@@ -105,7 +105,6 @@ class SoundService {
 
   void cardMix() => _play('cardmix.mp3');
   void cardFold() => _play('cardfold.mp3');
-  void cardPlace() => _play('cardfold.mp3');
   void caosCard() => _play('caosCardSound.mp3');
   void chipsRaise() => _play('chipsRaise.mp3');
   void chipsMultiply() => _play('chipsMultiply.mp3');

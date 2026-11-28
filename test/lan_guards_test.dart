@@ -147,5 +147,58 @@ void main() {
     }
     expect(luis.chipBalance, greaterThan(0));
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('6+6 cannot be dodged by calling over the network; long names are cut; onlookers see nothing', () async {
+    final hostP2p = P2PService();
+    final luisP2p = P2PService();
+    final spyP2p = P2PService();
+    final host = GameProvider(p2pService: hostP2p)
+      ..setHost(true)
+      ..setMultiplayer(true)
+      ..setGameMode(GameMode.diceDash)
+      ..setPlayerName('Ana');
+    addTearDown(() async {
+      host.exitGame();
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      host.dispose();
+      await luisP2p.dispose();
+      await spyP2p.dispose();
+      await hostP2p.dispose();
+    });
+    await hostP2p.startAdvertising('t|1/8|0|0|diceDash');
+    final ep = '127.0.0.1:${hostP2p.hostPort}';
+    // A socket that never gets a seat (say, a wrong password) must not receive the table.
+    var spied = 0;
+    spyP2p.onMessageReceived.listen((m) {
+      if (m['type'] == 'STATE_UPDATE') spied++;
+    });
+    expect(await spyP2p.connectToHost('127.0.0.1', hostP2p.hostPort!), isTrue);
+    expect(await luisP2p.connectToHost('127.0.0.1', hostP2p.hostPort!), isTrue);
+    await luisP2p.sendMessage(ep, {'type': 'JOIN_REQUEST', 'playerName': 'L' * 500, 'password': '', 'token': 'luis', 'endpointId': ep});
+    await waitFor(() => host.players.length == 2, reason: 'Luis seated');
+    final luis = host.players.firstWhere((p) => !p.isLocal);
+    expect(luis.name.length, GameProvider.maxNameLength);
+
+    host.startMatch();
+    // Ana checks along until it is Luis's turn to roll.
+    await waitFor(() {
+      final idx = host.state.currentPlayerIndex;
+      if (idx < 0) return false;
+      final cur = host.players[idx];
+      if (cur.id == host.localPlayerId && !host.diceEventBusy && !host.isBetting) {
+        if (host.state.status == GameStatus.diceTurn) host.rollDice();
+        if (host.state.status == GameStatus.betting) host.call(cur.id);
+      }
+      return cur.id == luis.id && host.state.status == GameStatus.diceTurn;
+    }, reason: "Luis's roll");
+    host.debugNextDice = [6, 6];
+    await luisP2p.sendMessage(ep, {'type': 'PLAYER_ACTION', 'action': 'ROLL_DICE', 'playerId': luis.id, 'value': 0});
+    await waitFor(() => host.state.status == GameStatus.betting, reason: 'rolled');
+    // Before the forced all-in lands (1.25 s + 1.4 s), Luis tries a plain call.
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    await luisP2p.sendMessage(ep, {'type': 'PLAYER_ACTION', 'action': 'CALL', 'playerId': luis.id, 'value': 0});
+    await waitFor(() => luis.chipBalance == 0, reason: 'the 6+6 all-in still happens');
+    expect(spied, 0);
+  }, timeout: const Timeout(Duration(seconds: 60)));
 }
 

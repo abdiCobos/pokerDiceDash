@@ -83,6 +83,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
       game.setHost(false);
       game.setMultiplayer(true);
       game.setPlayerName(_pendingName ?? context.t.defaultPlayerName);
+      game.newPlayerToken(); // one token per room joined
       final pass = _pendingPassword ?? '';
       _pendingPassword = null;
       p2p.sendMessage(endpointId, {

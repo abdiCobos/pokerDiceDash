@@ -167,7 +167,6 @@ class BlackjackState {
   final int currentHandIndex;
   final BlackjackPhase phase;
   final List<CardModel> deck;
-  final String? message;
 
   BlackjackState({
     this.players = const [],
@@ -175,19 +174,17 @@ class BlackjackState {
     this.currentHandIndex = 0,
     this.phase = BlackjackPhase.betting,
     this.deck = const [],
-    this.message,
   });
 
   BlackjackState copyWith({
     List<BlackjackPlayer>? players, int? currentPlayerIndex,
     int? currentHandIndex, BlackjackPhase? phase,
-    List<CardModel>? deck, String? message, bool clearMessage = false,
+    List<CardModel>? deck,
   }) => BlackjackState(
       players: players ?? this.players,
       currentPlayerIndex: currentPlayerIndex ?? this.currentPlayerIndex,
       currentHandIndex: currentHandIndex ?? this.currentHandIndex,
       phase: phase ?? this.phase,
       deck: deck ?? this.deck,
-      message: clearMessage ? null : (message ?? this.message),
     );
 }
