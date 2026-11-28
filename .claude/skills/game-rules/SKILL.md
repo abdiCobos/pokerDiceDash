@@ -113,7 +113,8 @@ High card < pair < two pair < trips < straight < flush < full house < quads < st
   `matchWinner`), status finished, no new hand and no watchdog restart until the host / local
   player taps "Jugar otra vez" (`restartMatch`, everyone to 1000). Clients only see "Salir".
   Bots always auto-rebuy, so against bots the human can lose the match but never "win" it.
-- Double: doubles the bet, exactly one card, then stands. Split: once, identical values only
+- 5-Card Charlie: five cards without busting, including a five-card 21 (checked before 21).
+- Double: doubles the bet, exactly one card, then stands; never on a hand that already stood. Split: once, identical values only
   (K+Q cannot split), each hand gets one card.
 - Bots: basic strategy-lite (hit <= 11; 12-16 hit vs dealer 7-A, 12 also vs 2-3; else stand).
 

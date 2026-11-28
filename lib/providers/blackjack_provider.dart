@@ -813,13 +813,14 @@ class BlackjackProvider extends ChangeNotifier {
         hands[hIdx].isBusted = true;
         hands[hIdx].isStanding = true;
         AppLogger().log('BJ:BUST $playerId=$val hand=$hIdx');
-      } else if (val == 21) {
-        hands[hIdx].isStanding = true;
-        AppLogger().log('BJ:21 $playerId=$val hand=$hIdx');
       } else if (hands[hIdx].cards.length >= 5) {
+        // Checked before 21: a five-card 21 is a Charlie and beats the dealer's 21.
         hands[hIdx].isStanding = true;
         hands[hIdx].isCharlie = true;
         AppLogger().log('BJ:5-Card Charlie $playerId=$val hand=$hIdx');
+      } else if (val == 21) {
+        hands[hIdx].isStanding = true;
+        AppLogger().log('BJ:21 $playerId=$val hand=$hIdx');
       }
       updated[pIdx] = updated[pIdx].copyWith(hands: hands, activeHandIndex: hIdx);
       _state = _state.copyWith(players: updated, deck: _state.deck, currentHandIndex: hIdx);
@@ -870,7 +871,7 @@ class BlackjackProvider extends ChangeNotifier {
       final hands = <BlackjackHand>[...players[pIdx].hands];
       final hIdx = players[pIdx].activeHandIndex;
       // Doubling is only allowed on the first two cards of a hand.
-      if (hIdx >= hands.length || hands[hIdx].cards.length != 2) return;
+      if (hIdx >= hands.length || hands[hIdx].cards.length != 2 || hands[hIdx].isFinished) return;
       final extraBet = hands[hIdx].betAmount;
       if (players[pIdx].chipBalance < extraBet) return;
       hands[hIdx] = hands[hIdx].copyWith(betAmount: hands[hIdx].betAmount * 2, isDoubledDown: true);

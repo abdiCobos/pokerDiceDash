@@ -1047,7 +1047,7 @@ class _BlackjackTableScreenState extends State<BlackjackTableScreen> with Ticker
 
   Widget _buildHorizontalActionButtons(BlackjackPlayer player, BlackjackProvider bj) {
     final hand = player.currentHand;
-    final canDouble = hand.cards.length == 2 && !hand.isDoubledDown && player.chipBalance >= hand.betAmount;
+    final canDouble = hand.cards.length == 2 && !hand.isDoubledDown && !hand.isFinished && player.chipBalance >= hand.betAmount;
     final canSplit = player.canSplit && player.chipBalance >= hand.betAmount;
 
     return Row(

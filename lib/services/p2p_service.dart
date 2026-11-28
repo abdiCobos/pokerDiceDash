@@ -441,10 +441,19 @@ class P2PService {
       }
       start = i + 1;
     }
+    // A line this long is not one of ours (a state update is a few KB): drop the peer
+    // instead of buffering it forever.
+    if (all.length - start > maxLineBytes) {
+      AppLogger().error('P2P: $endpointId sent ${all.length - start} bytes without a newline, disconnecting');
+      _handleDisconnected(endpointId);
+      return;
+    }
     if (start < all.length) {
       buffer.add(all.sublist(start));
     }
   }
+
+  static const maxLineBytes = 1024 * 1024;
 
   void _processLine(String endpointId, List<int> bytes) {
     try {

@@ -72,4 +72,28 @@ void main() {
     await settle(tester, bj);
     await tester.pump(const Duration(seconds: 15));
   });
+
+  testWidgets('a five-card 21 is a 5-Card Charlie and beats the dealer 21', (tester) async {
+    final bj = await deal(tester, ['10', '6'], ['2', '3']);
+    bj.debugStackDeck([c('4'), c('5'), c('7'), c('5', Suit.clubs)]); // player 21 in five, dealer 21
+    for (var i = 0; i < 3; i++) {
+      bj.hit('0');
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await settle(tester, bj);
+    expect(bj.localPlayer.hands[0].isCharlie, isTrue);
+    expect(bj.roundNet['0'], 100, reason: 'Charlie pays 2x even against 21');
+    await tester.pump(const Duration(seconds: 15));
+  });
+
+  testWidgets('no double after standing (the turn moves on a moment later)', (tester) async {
+    final bj = await deal(tester, ['9', '7'], ['10', 'K']);
+    bj.stand('0');
+    bj.doubleDown('0');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(bj.localPlayer.hands[0].isDoubledDown, isFalse);
+    expect(bj.localPlayer.chipBalance, 900);
+    await settle(tester, bj);
+    await tester.pump(const Duration(seconds: 15));
+  });
 }

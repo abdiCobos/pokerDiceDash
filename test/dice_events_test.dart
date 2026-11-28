@@ -82,6 +82,11 @@ void main() {
     expect(g.state.mustSwapHands, isFalse, reason: 'the CAOS screen would show before the dice land');
     await tester.pump(GameProvider.diceRollAnimation);
     expect(g.state.mustSwapHands, isTrue);
+    expect(g.diceEventBusy, isTrue, reason: 'nobody acts on the old hands');
+    // No screen here: the host must swap on its own (a backgrounded app draws nothing).
+    await tester.pump(const Duration(seconds: 3));
+    expect(g.state.mustSwapHands, isFalse);
+    expect(g.diceEventBusy, isFalse, reason: 'the turn goes on after the swap');
     await finish(tester, g);
   });
 

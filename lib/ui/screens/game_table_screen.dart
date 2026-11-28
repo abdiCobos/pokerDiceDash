@@ -167,7 +167,8 @@ class _GameTableScreenState extends State<GameTableScreen>
                 _lastMustSwap = true;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   _showChaosOverlay();
-                  game.swapHands();
+                  // The host swaps in the game logic; a client only plays the animation.
+                  if (!game.isHost) game.swapHands();
                 });
               }
 

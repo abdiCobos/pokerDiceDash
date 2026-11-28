@@ -78,3 +78,9 @@ shows the last 15 s. Not in single player. Test: `test/turn_timeout_test.dart`.
 Reuse `P2PService` framing and the GameProvider host/client pattern; add the mode's state to
 `STATE_UPDATE` with a `toJson`/`fromJson` pair and test it with the fake-socket tests in
 `test/p2p_service_test.dart` (split/merged chunks, seq drop, token reclaim).
+- Host guards (test/lan_guards_test.dart): host-only messages (NEXT_TURN, DICE_ROLL, NEW_ROUND) are ignored by
+  the host; REBUY only for a bankrupt seat; RAISE compared before adding (no int overflow); a line over
+  `P2PService.maxLineBytes` drops the peer; one seat per connection, at most `GameProvider.maxSeats` (8, bots
+  included, advertised as `count/8`), else JOIN_REJECTED `room_full`; '|' is stripped from room names.
+- Seat tokens are stored and shared (ROSTER `tokens`, to every client) only as SHA-256 hashes (`_tokenKey`):
+  a heir can recognise a returning player but cannot replay a token to steal a seat. No name-based seat claim.

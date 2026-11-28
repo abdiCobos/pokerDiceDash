@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import '../services/logger_service.dart';
 
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/game_state.dart';
@@ -50,7 +52,10 @@ class GameProvider extends ChangeNotifier {
 
   /// Host side: which seat is bound to which socket, and which token owns which seat.
   final Map<String, String> _endpointPlayer = {};
+  /// Keyed by [_tokenKey], never by the raw token: the map goes to every client in the roster
+  /// (so any heir can take the room over), and a hash cannot be replayed to steal a seat.
   final Map<String, String> _tokenToPlayer = {};
+  static String _tokenKey(String token) => sha256.convert(utf8.encode(token)).toString();
 
   /// Client side: secret id that lets us reclaim our seat after a reconnect.
   String? _playerToken;
@@ -677,6 +682,11 @@ class GameProvider extends ChangeNotifier {
         setCentralMessage(const TableMessage(TableMessageKind.luckySeven));
       case DiceEvent.swap:
         _state = _state.copyWith(mustSwapHands: true);
+        // The host swaps from here (never from the screen): nobody acts until it is done.
+        if (_isHost) {
+          _diceEventBusy = true;
+          triggerChaosSwap();
+        }
       case DiceEvent.none:
         break;
     }
@@ -1037,9 +1047,15 @@ class GameProvider extends ChangeNotifier {
 
 
 
+  /// Seats at one table, bots included (the seat layout draws up to 8).
+  static const maxSeats = 8;
+
+  /// The room name travels in the mDNS name, split by '|': it must not contain one.
+  static String cleanRoomName(String name) => name.replaceAll('|', '').trim();
+
   void setRoomMetadata(String name, String password) {
 
-    _roomName = name;
+    _roomName = cleanRoomName(name);
 
     _roomPassword = password;
 
@@ -1057,7 +1073,7 @@ class GameProvider extends ChangeNotifier {
 
   String _advertisedMetadata() {
     final hasPassword = _roomPassword.isNotEmpty;
-    return '$_roomName|${_players.length}/4|${hasPassword ? '1' : '0'}|${_matchStarted ? '1' : '0'}|${_gameMode.name}';
+    return '$_roomName|${_players.length}/$maxSeats|${hasPassword ? '1' : '0'}|${_matchStarted ? '1' : '0'}|${_gameMode.name}';
   }
 
 
@@ -1066,18 +1082,10 @@ class GameProvider extends ChangeNotifier {
     AppLogger().log('assignSeatToClient: endpointId=$endpointId');
     if (!_isHost) return;
 
-    // An inherited room may not know this token (only the first heirs get the list): a
-    // player coming back under the same name takes back their empty seat.
-    if (_matchStarted && token.isNotEmpty && !_tokenToPlayer.containsKey(token) && playerName.isNotEmpty) {
-      final byName = _players
-          .where((p) => p.isAway && !p.isBot && !p.isLocal && p.name == playerName && !_leftSeats.contains(p.id))
-          .firstOrNull;
-      if (byName != null) _tokenToPlayer[token] = byName.id;
-    }
-
     // Reconnection: a known token reclaims its previous seat.
-    if (token.isNotEmpty && _tokenToPlayer.containsKey(token)) {
-      final seatId = _tokenToPlayer[token]!;
+    final key = token.isEmpty ? '' : _tokenKey(token);
+    if (key.isNotEmpty && _tokenToPlayer.containsKey(key)) {
+      final seatId = _tokenToPlayer[key]!;
       final existing = _players.where((p) => p.id == seatId).firstOrNull;
       if (existing != null) {
         final oldEndpoints = _endpointPlayer.entries
@@ -1106,6 +1114,13 @@ class GameProvider extends ChangeNotifier {
       }
     }
 
+    // One seat per connection, and never more seats than the table has.
+    if (_endpointPlayer.containsKey(endpointId)) return;
+    if (_players.length >= maxSeats) {
+      _p2pService.sendMessage(endpointId, {'type': 'JOIN_REJECTED', 'reason': 'room_full'});
+      return;
+    }
+
     final playerId = _nextSeatId.toString();
     _nextSeatId++;
 
@@ -1116,7 +1131,7 @@ class GameProvider extends ChangeNotifier {
       isLocal: false,
     ));
     _endpointPlayer[endpointId] = playerId;
-    if (token.isNotEmpty) _tokenToPlayer[token] = playerId;
+    if (key.isNotEmpty) _tokenToPlayer[key] = playerId;
     if (listenPort != null) _seatListenPort[playerId] = listenPort;
 
     updateAdvertisedName();
@@ -1265,7 +1280,7 @@ class GameProvider extends ChangeNotifier {
 
         AppLogger().log('ðŸ”” JOIN_REQUEST recibido: senderEndpointId=$senderEpId');
 
-        if (_roomPassword.isNotEmpty && pass != _roomPassword && !_tokenToPlayer.containsKey(message['token'] as String? ?? '')) {
+        if (_roomPassword.isNotEmpty && pass != _roomPassword && !_tokenToPlayer.containsKey(_tokenKey(message['token'] as String? ?? ''))) {
 
           AppLogger().log('ðŸ”’ JOIN_REQUEST rechazado: password incorrecta');
 
@@ -1356,7 +1371,7 @@ class GameProvider extends ChangeNotifier {
 
 
 
-      if (type == 'DICE_ROLL') {
+      if (type == 'DICE_ROLL' && !_isHost) {
 
         final values = message['values'] as List<dynamic>?;
 
@@ -1393,7 +1408,7 @@ class GameProvider extends ChangeNotifier {
 
 
 
-      if (type == 'NEXT_TURN') {
+      if (type == 'NEXT_TURN' && !_isHost) {
 
         final index = message['index'] as int?;
 
@@ -1424,7 +1439,7 @@ class GameProvider extends ChangeNotifier {
 
 
 
-      if (type == 'NEW_ROUND') {
+      if (type == 'NEW_ROUND' && !_isHost) {
 
         final dealerIdx = message['dealerIndex'] as int?;
 
@@ -1886,6 +1901,9 @@ class GameProvider extends ChangeNotifier {
 
 
   void scheduleNewRound({Duration delay = const Duration(seconds: 5)}) {
+    // A timer left from an earlier call must not deal a hand in the middle of an event.
+    _newRoundTimer?.cancel();
+    _newRoundTimer = null;
     // A cockfight or a raid deals the next hand itself when it ends.
     if (_cockFight != null || _cockTimer != null) return;
     if (_raid != null || _raidTimer != null) return;
@@ -1902,7 +1920,6 @@ class GameProvider extends ChangeNotifier {
       _startCockFight();
       return;
     }
-    _newRoundTimer?.cancel();
     _newRoundTimer = Timer(delay, () {
       _newRoundTimer = null;
       if (_isExiting || _isDisposed) return;
@@ -2785,7 +2802,7 @@ class GameProvider extends ChangeNotifier {
 
 
 
-    _state = _state.copyWith(dealerIndex: dealerIdx);
+    _state = _state.copyWith(dealerIndex: dealerIdx, mustSwapHands: false);
     _sbIndex = sbIdx;
     _bbIndex = bbIdx;
     _spied.clear();
@@ -2942,83 +2959,55 @@ class GameProvider extends ChangeNotifier {
 
 
   Future<void> triggerChaosSwap() async {
-
-    final activePlayers = _players.where((p) => !p.isFolded && !p.isBankrupt).toList();
-
-    if (activePlayers.length < 2) {
-
-      _state = _state.copyWith(mustSwapHands: false);
-
-      return;
-
-    }
-
-
-
+    final epoch = _epoch;
+    final round = _roundCounter;
     setCentralMessage(const TableMessage(TableMessageKind.chaos));
-
     await Future.delayed(const Duration(seconds: 2));
-
-
+    // Live hands are taken after the wait: whoever folded meanwhile is out of the pool.
+    final activePlayers = _players.where((p) => !p.isFolded && !p.isBankrupt).toList();
+    if (_isExiting || epoch != _epoch || round != _roundCounter || activePlayers.length < 2) {
+      _state = _state.copyWith(mustSwapHands: false);
+      if (_isHost && epoch == _epoch && round == _roundCounter) _endChaosSwap();
+      return;
+    }
 
     _isChaosSwapping = true;
-
     SoundService().caosCard();
-
     AppLogger().event('chaos_swap', params: {'game_mode': _gameMode.name});
-
     notifyListeners();
-
     await Future.delayed(const Duration(milliseconds: 300));
 
-
-
     try {
-      if (!_isHost) return; // clients only animate; the host sends the real hands
+      if (!_isHost || epoch != _epoch || round != _roundCounter) return; // clients only animate
       final pool = <CardModel>[];
-
       for (final p in activePlayers) {
-
         pool.addAll(p.hand);
-
       }
-
-
-
       if (pool.length != activePlayers.length * 2) return;
-
-
-
       pool.shuffle(Random());
-
-
-
       for (final p in activePlayers) {
-
         p.hand = [pool.removeLast(), pool.removeLast()];
-
       }
       _spied.clear(); // the spied cards are in other hands now
-
-
-
-      _state = _state.copyWith(mustSwapHands: false);
-
     } finally {
-
       await Future.delayed(const Duration(milliseconds: 100));
-
       _isChaosSwapping = false;
-
       _state = _state.copyWith(mustSwapHands: false);
-
-      notifyListeners();
-
+      if (_isHost && epoch == _epoch && round == _roundCounter) {
+        _endChaosSwap();
+      } else {
+        notifyListeners();
+      }
     }
-
   }
 
-
+  /// The swap is over on the host: the turn goes on.
+  void _endChaosSwap() {
+    _diceEventBusy = false;
+    notifyListeners();
+    broadcastState();
+    _checkBotTurn();
+  }
 
   void fold(String playerId) {
 
@@ -3167,9 +3156,10 @@ class GameProvider extends ChangeNotifier {
     final player = _players[idx];
 
     final amountToCall = max(0, _currentBet - (_betsThisPhase[playerId] ?? 0));
-    final totalDeduction = amountToCall + amount;
     // A raise adds chips on top of the call: never zero or negative (remote input is untrusted).
-    if (amount <= 0 || player.chipBalance < totalDeduction) return;
+    // Compared before adding: a huge amount would overflow the sum.
+    if (amount <= 0 || amount > player.chipBalance - amountToCall) return;
+    final totalDeduction = amountToCall + amount;
 
 
 
@@ -3239,6 +3229,7 @@ class GameProvider extends ChangeNotifier {
     final idx = _players.indexWhere((p) => p.id == playerId);
     if (idx < 0) { AppLogger().error('REBUY_FAIL: playerId=$playerId not found'); return; }
     final player = _players[idx];
+    if (!player.isBankrupt) return; // remote input: only a broke seat may rebuy
     final handOver = _state.status == GameStatus.finished || _state.phase == PokerPhase.showdown;
     player.chipBalance = 1000;
     player.isBankrupt = false;
@@ -3842,12 +3833,9 @@ class GameProvider extends ChangeNotifier {
       'password': _roomPassword,
       'started': _matchStarted,
     };
-    final keyHolders = {for (final h in heirs.take(2)) h.seat};
-    for (final e in _endpointPlayer.entries) {
-      _p2pService.sendMessage(
-        e.key,
-        keyHolders.contains(e.value) ? {...base, 'tokens': Map<String, String>.from(_tokenToPlayer)} : base,
-      );
+    final message = {...base, 'tokens': Map<String, String>.from(_tokenToPlayer)};
+    for (final ep in _endpointPlayer.keys) {
+      _p2pService.sendMessage(ep, message);
     }
   }
 

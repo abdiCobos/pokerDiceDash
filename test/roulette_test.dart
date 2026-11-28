@@ -168,6 +168,24 @@ void main() {
     await finish(tester, g);
   });
 
+  testWidgets('a rebuy that brings the roulette on does not leave the next-hand timer running', (tester) async {
+    await GameSettings().setTheme(TableTheme.casino);
+    final g = newGame(GameMode.diceDash, 3);
+    for (var i = 0; i < 6000 && g.state.status != GameStatus.finished; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      humanPlays(g);
+    }
+    g.scheduleNewRound(); // what the end of a hand does: no event due yet, the 5 s timer starts
+    expect(g.roulette, isNull);
+    final round = g.roundCounter;
+    g.debugRouletteNow();
+    g.rebuyLocalPlayer(); // schedules again: now the roulette is due
+    await tester.pump(const Duration(seconds: 6)); // past the old 5 s timer
+    expect(g.roulette, isNotNull);
+    expect(g.roundCounter, round, reason: 'no hand is dealt behind the roulette');
+    await finish(tester, g);
+  });
+
   for (final (mode, theme) in [
     (GameMode.texasHoldem, TableTheme.casino),
     (GameMode.diceDash, TableTheme.cantina),

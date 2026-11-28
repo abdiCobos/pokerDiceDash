@@ -423,7 +423,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
     final name = parts[0];
     final countParts = parts[1].split('/');
     final playerCount = int.tryParse(countParts[0]) ?? 0;
-    final maxPlayers = int.tryParse(countParts[1]) ?? 4;
+    final maxPlayers = countParts.length > 1 ? int.tryParse(countParts[1]) ?? 4 : 4;
     final hasPassword = parts[2] == '1';
     final started = parts[3] == '1';
     GameMode mode = GameMode.diceDash;

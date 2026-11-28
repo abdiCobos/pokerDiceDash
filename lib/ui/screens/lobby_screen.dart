@@ -187,6 +187,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                 );
                 final roomField = TextField(
                   controller: _roomNameController,
+                  inputFormatters: [FilteringTextInputFormatter.deny('|')], // '|' splits the room advert
                   style: TextStyle(color: Colors.white, fontSize: 14 * s),
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
@@ -612,10 +613,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
     final hasPassword = _roomPasswordController.text.trim().isNotEmpty;
     final started = game.players.length >= 2;
     final count = game.players.length;
-    final name = _roomNameController.text.trim().isEmpty
-        ? '${Platform.localHostname}-Poker'
-        : _roomNameController.text.trim();
-    return '$name|$count/4|${hasPassword ? '1' : '0'}|${started ? '1' : '0'}|${_selectedMode.name}';
+    final typed = GameProvider.cleanRoomName(_roomNameController.text);
+    final name = typed.isEmpty ? '${Platform.localHostname}-Poker' : typed;
+    return '$name|$count/${GameProvider.maxSeats}|${hasPassword ? '1' : '0'}|${started ? '1' : '0'}|${_selectedMode.name}';
   }
 
   /// Fácil / Normal / Difícil, remembered between games.
