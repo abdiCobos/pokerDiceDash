@@ -370,6 +370,8 @@
   "chaosTitle": "¡CAOS!",
   "chaosSubtitle": "Intercambio de manos activado",
   "rebuy": "RECOMPRAR",
+  "nextHand": "Siguiente mano",
+  "eliminated": "Eliminado",
   "winnerBadge": "GANADOR +{amount}",
   "@winnerBadge": {
     "placeholders": {

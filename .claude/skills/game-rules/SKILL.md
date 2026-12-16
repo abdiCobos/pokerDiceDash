@@ -22,9 +22,11 @@ ask the user which one is intended before "fixing" either.
 - A street ends when every unfolded player has acted (all-ins count as acted). Last player
   standing wins by fold. Post-flop action starts from `smallBlindIndex`.
 - Showdown: `HandEvaluator` best 5 of 7, paid with main and side pots (`PotCalculator`).
-- Bankruptcy: a human with 0 chips is `isBankrupt` (folded, no cards) and rebuys to 1000 with
-  RECOMPRAR. Bots auto-rebuy to 1000. If fewer than 2 active players remain, all reset to 1000.
-- Next hand starts 5 s after the end.
+- Bankruptcy: anyone with 0 chips at a deal is `isBankrupt` (folded, no cards). Bots are then out
+  of the game (seat shows "Eliminado"); a human can rebuy to 1000 with RECOMPRAR.
+- Next hand: against bots the table waits for "Siguiente mano" (`waitingNextHand`, `nextHand()`),
+  so the player can read the showdown; on the LAN it starts 10 s after the end. Tests turn the
+  wait off in test/flutter_test_config.dart (`waitForNextHandTap`).
 
 ## Dice Dash - same as Texas plus a dice step before EVERY action
 - Turn = `GameStatus.diceTurn` (current player rolls 2d6; only the host rolls, clients send
@@ -112,11 +114,11 @@ High card < pair < two pair < trips < straight < flush < full house < quads < st
   Dealer blackjack: insurance pays 2:1 (stake x3 back), outcome `SEGURO`; otherwise it is lost and
   the hand goes on. Settled in `_resolveRound` together with the hand. No even money.
 - Out of chips: Blackjack refills any seat under 10 (the minimum bet) to 1000 at the next round (humans, bots, LAN).
-  Poker: bots auto-rebuy 1000 at the next deal; a human at 0 is `isBankrupt` (sits out, RECOMPRAR
+  Poker: a bot at 0 is out; a human at 0 is `isBankrupt` (sits out, RECOMPRAR
   button sends REBUY). If only ONE seat has chips the match is over: `matchWinnerId` (synced as
   `matchWinner`), status finished, no new hand and no watchdog restart until the host / local
   player taps "Jugar otra vez" (`restartMatch`, everyone to 1000). Clients only see "Salir".
-  Bots always auto-rebuy, so against bots the human can lose the match but never "win" it.
+  Against bots the human wins the match when every bot is out.
 - 5-Card Charlie: five cards without busting, including a five-card 21 (checked before 21).
 - Double: doubles the bet, exactly one card, then stands; never on a hand that already stood. Split: once, identical values only
   (K+Q cannot split), each hand gets one card.

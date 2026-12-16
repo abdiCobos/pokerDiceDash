@@ -238,6 +238,8 @@ S = {
     'chaosTitle': ('¡CAOS!', 'CHAOS!'),
     'chaosSubtitle': ('Intercambio de manos activado', 'Hands are being swapped'),
     'rebuy': ('RECOMPRAR', 'REBUY'),
+    'nextHand': ('Siguiente mano', 'Next hand'),
+    'eliminated': ('Eliminado', 'Out'),
     'winnerBadge': ('GANADOR +{amount}', 'WINNER +{amount}'),
     'betAmount': ('Apuesta: \\${amount}', 'Bet: \\${amount}'),
 

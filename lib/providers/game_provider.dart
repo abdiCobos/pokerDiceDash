@@ -435,6 +435,7 @@ class GameProvider extends ChangeNotifier {
     AppLogger().log('ðŸ”§ setMultiplayer: $value (isHost=$_isHost)');
 
     _isMultiplayer = value;
+    _waitingNextHand = false;
 
     _initDebugMode();
 
@@ -1516,7 +1517,7 @@ class GameProvider extends ChangeNotifier {
       SoundService().chipsWin();
       setCentralMessage(TableMessage(TableMessageKind.winsByFold, name: winner.name));
 
-      scheduleNewRound();
+      _afterHand();
 
       return;
 
@@ -1877,11 +1878,32 @@ class GameProvider extends ChangeNotifier {
       notifyListeners();
     }
 
-    scheduleNewRound();
+    _afterHand();
 
   }
 
 
+
+  /// Against bots the table waits for "Siguiente mano", so the player can see why the hand
+  /// was won or lost; on the network nobody can hold the table, so it waits 10 s.
+  static bool waitForNextHandTap = true; // tests turn it off (test/flutter_test_config.dart)
+  bool _waitingNextHand = false;
+  bool get waitingNextHand => _waitingNextHand;
+
+  void _afterHand() {
+    if (!_isMultiplayer && waitForNextHandTap) {
+      _waitingNextHand = true;
+      notifyListeners();
+    } else {
+      scheduleNewRound(delay: Duration(seconds: _isMultiplayer ? 10 : 5));
+    }
+  }
+
+  void nextHand() {
+    if (!_waitingNextHand) return;
+    _waitingNextHand = false;
+    scheduleNewRound(delay: const Duration(milliseconds: 300));
+  }
 
   void scheduleNewRound({Duration delay = const Duration(seconds: 5)}) {
     // A timer left from an earlier call must not deal a hand in the middle of an event.
@@ -2605,6 +2627,7 @@ class GameProvider extends ChangeNotifier {
 
 
   void shuffleAndDeal() {
+    _waitingNextHand = false;
     SoundService().cardMix();
 
     _roundCounter++;
@@ -2645,17 +2668,11 @@ class GameProvider extends ChangeNotifier {
         p.isFolded = false;
       }
     }
-    // Mark bankrupt players
+    // Out of chips: out of the game (bots too, like real poker: last one with chips wins).
     for (final player in _players) {
       if (player.chipBalance <= 0) {
-        if (player.isBot) {
-          player.chipBalance = 1000; // Auto-rebuy for bots
-          player.isBankrupt = false;
-          player.isFolded = false;
-        } else {
-          player.isBankrupt = true;
-          player.isFolded = true;
-        }
+        player.isBankrupt = true;
+        player.isFolded = true;
       }
     }
 

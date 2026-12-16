@@ -661,6 +661,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rebuy => 'RECOMPRAR';
 
   @override
+  String get nextHand => 'Siguiente mano';
+
+  @override
+  String get eliminated => 'Eliminado';
+
+  @override
   String winnerBadge(String amount) {
     return 'GANADOR +$amount';
   }

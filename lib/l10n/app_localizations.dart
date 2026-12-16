@@ -1280,6 +1280,18 @@ abstract class AppLocalizations {
   /// **'RECOMPRAR'**
   String get rebuy;
 
+  /// No description provided for @nextHand.
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiente mano'**
+  String get nextHand;
+
+  /// No description provided for @eliminated.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminado'**
+  String get eliminated;
+
   /// No description provided for @winnerBadge.
   ///
   /// In es, this message translates to:

@@ -8,6 +8,19 @@ import 'package:poker_dice_dash/services/p2p_service.dart';
 
 int chipsOnTable(GameProvider g) => g.players.fold<int>(0, (a, p) => a + p.chipBalance) + g.pot;
 
+/// Broke bots are out of the game now; these long tests keep them playing (between hands)
+/// so the table never runs out of opponents. Returns the chips added.
+int reviveBrokeBots(GameProvider g, int chips) {
+  if (g.state.status != GameStatus.finished) return 0;
+  var added = 0;
+  for (final p in g.players.where((p) => p.isBot && p.chipBalance == 0)) {
+    g.debugSetChips(p.id, chips);
+    p.isBankrupt = false;
+    added += chips;
+  }
+  return added;
+}
+
 GameProvider newGame(GameMode mode, int bots) {
   final g = GameProvider(p2pService: P2PService())
     ..setHost(true)
@@ -97,12 +110,13 @@ void main() {
         contribs = {};
       }
       if (g.roundCounter != round) {
-        // New deal (broke bots are rebought here): new baseline.
+        // New deal: new baseline.
         round = g.roundCounter;
         handTotal = chipsOnTable(g);
         hands++;
         ticksInHand = 0;
       }
+      handTotal += reviveBrokeBots(g, 120);
       expect(chipsOnTable(g), handTotal, reason: 'hand $hands: chips created or lost');
       for (final p in g.players) {
         expect(p.chipBalance, greaterThanOrEqualTo(0));
@@ -126,6 +140,7 @@ void main() {
     for (var tick = 0; tick < 3000 && g.roundCounter < start + 4; tick++) {
       await tester.pump(const Duration(milliseconds: 100));
       if (g.phase == PokerPhase.showdown && g.revealedCommunityCount == 5) sawShowdown = true;
+      reviveBrokeBots(g, 15);
       for (final p in g.players.where((p) => p.isBot && p.chipBalance > 15)) {
         g.debugSetChips(p.id, 15); // keep them short after wins / rebuys
       }
@@ -217,6 +232,7 @@ void main() {
         bonus = null;
         hands++;
       }
+      handTotal += reviveBrokeBots(g, 1000);
       final delta = chipsOnTable(g) - handTotal;
       expect(delta, greaterThanOrEqualTo(0), reason: 'chips lost');
       if (delta > 0) {
@@ -228,4 +244,45 @@ void main() {
     expect(hands, 20);
     await finish(tester, g);
   }, timeout: const Timeout(Duration(minutes: 5)));
+
+  Future<void> playUntilHandEnds(WidgetTester tester, GameProvider g, Random rng) async {
+    // Over and paid: the result is shown once the pot has gone to the winner.
+    for (var i = 0; i < 3000 && (g.state.status != GameStatus.finished || g.resultTitle == null); i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      humanActs(g, rng);
+    }
+    expect(g.state.status, GameStatus.finished);
+  }
+
+  testWidgets('bots that run out of chips are out: the last one with chips wins the match', (tester) async {
+    final g = newGame(GameMode.texasHoldem, 2);
+    await playUntilHandEnds(tester, g, Random(3));
+    final me = g.players.firstWhere((p) => p.isLocal);
+    if (me.chipBalance == 0) g.debugSetChips(me.id, 500);
+    for (final p in g.players.where((p) => p.isBot)) {
+      g.debugSetChips(p.id, 0);
+    }
+    await tester.pump(const Duration(seconds: 8)); // the next deal
+    expect(g.players.where((p) => p.isBot).every((p) => p.isBankrupt && p.chipBalance == 0), isTrue,
+        reason: 'no free rebuy for bots');
+    expect(g.matchWinnerId, g.localPlayerId);
+    await finish(tester, g);
+  });
+
+  testWidgets('against bots the next hand waits for "Siguiente mano"', (tester) async {
+    GameProvider.waitForNextHandTap = true;
+    addTearDown(() => GameProvider.waitForNextHandTap = false);
+    final g = newGame(GameMode.texasHoldem, 2);
+    await playUntilHandEnds(tester, g, Random(4));
+    final round = g.roundCounter;
+    await tester.pump(const Duration(seconds: 15));
+    expect(g.roundCounter, round, reason: 'the result stays until the player moves on');
+    expect(g.waitingNextHand, isTrue);
+    g.nextHand();
+    await tester.pump(const Duration(seconds: 1));
+    expect(g.roundCounter, round + 1);
+    expect(g.waitingNextHand, isFalse);
+    await finish(tester, g);
+  });
 }
+

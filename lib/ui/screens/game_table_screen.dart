@@ -654,6 +654,23 @@ class _GameTableScreenState extends State<GameTableScreen>
               ),
             ),
           ),
+        if (game.waitingNextHand && game.matchWinnerId == null)
+          Positioned(
+            bottom: _screenH * 0.04,
+            left: _screenW * 0.03,
+            child: Transform.scale(
+              scale: _s,
+              alignment: Alignment.bottomLeft,
+              child: FloatingActionButton.extended(
+                heroTag: 'nextHand',
+                onPressed: game.nextHand,
+                backgroundColor: const Color(0xFFFFA726),
+                foregroundColor: Colors.black,
+                icon: const Icon(Icons.skip_next),
+                label: Text(context.t.nextHand, style: const TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ),
         if (canStart)
           Positioned(
             bottom: _screenH * 0.28,
@@ -2310,6 +2327,11 @@ class _PlayerSeat extends StatelessWidget {
                       Text(context.t.raidInJail, style: TextStyle(color: Colors.redAccent, fontSize: 8.5 * s, fontWeight: FontWeight.bold)),
                     ],
                   ),
+                )
+              else if (player.isBot && player.isBankrupt)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 4 * s),
+                  child: Text(context.t.eliminated, style: TextStyle(color: Colors.redAccent, fontSize: 8.5 * s, fontWeight: FontWeight.bold)),
                 )
               else if (isLocal && player.isBankrupt && Provider.of<GameProvider>(context).matchWinnerId == null)
                 Padding(

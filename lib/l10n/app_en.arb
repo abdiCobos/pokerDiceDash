@@ -197,6 +197,8 @@
   "chaosTitle": "CHAOS!",
   "chaosSubtitle": "Hands are being swapped",
   "rebuy": "REBUY",
+  "nextHand": "Next hand",
+  "eliminated": "Out",
   "winnerBadge": "WINNER +{amount}",
   "betAmount": "Bet: ${amount}",
   "msgLuckySeven": "Lucky dice. The pot grows by 30%",
