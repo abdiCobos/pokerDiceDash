@@ -1,0 +1,4 @@
+• Los bots ya pueden perder: sin fichas quedan eliminados, y si eliminas a todos ganas la partida.
+• Contra bots, la mesa espera a que pulses "Siguiente mano" para que veas con calma por qué ganaste o perdiste.
+• Blackjack: 5-Card Charlie con 21, no se puede doblar ni dividir tras plantarse, y recarga con menos de 10 fichas.
+• Red local más segura y estable: salas de hasta 8 asientos, sin trampas al apostar, y más arreglos.

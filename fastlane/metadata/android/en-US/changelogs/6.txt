@@ -1,0 +1,4 @@
+• Bots can now lose: out of chips means out of the game, and beating them all wins the match.
+• Against bots, the table waits for you to tap "Next hand", so you can see why you won or lost.
+• Blackjack: 5-Card Charlie counts at 21, no double or split after standing, and a refill under 10 chips.
+• Safer, steadier LAN play: rooms of up to 8 seats, no cheating on bets, and more fixes.
