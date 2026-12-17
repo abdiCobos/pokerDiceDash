@@ -1,4 +1,7 @@
-<p align="right"><a href="README.md">English</a> · <b>Español</b></p>
+<p align="center">
+  <a href="README.md"><img alt="English" src="https://img.shields.io/badge/English-555555?style=for-the-badge"></a>
+  <a href="README.es.md"><img alt="Español" src="https://img.shields.io/badge/Espa%C3%B1ol-2e7d32?style=for-the-badge"></a>
+</p>
 
 <p align="center">
   <img src="fastlane/metadata/android/es-MX/images/featureGraphic.png" alt="Poker Dice Dash" width="100%">
