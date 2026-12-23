@@ -1,3 +1,4 @@
 metadata/*.yml text eol=lf
 fastlane/**/*.txt text eol=lf
 *.sh text eol=lf
+flatpak/* text eol=lf
