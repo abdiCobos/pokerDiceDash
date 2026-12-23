@@ -1,25 +1,22 @@
 import 'dart:math';
 
-/// Default names offered when creating a room: famous casinos, Mexican cantinas
-/// and one legendary underground game. The player can still type their own.
+/// Default names offered when creating a room: made-up casinos, Mexican cantinas and
+/// underground games (never a real business, brand or film). The player can still type their own.
 class RoomNames {
   static const common = [
-    'Caesars Palace',
-    'Excalibur',
-    'Bellagio',
-    'The Venetian',
-    'MGM Grand',
-    'Golden Nugget',
-    'Flamingo',
-    'Casino de Montecarlo',
+    'Casino Luna de Plata',
+    'Gran Casino Fortuna',
+    'El Palacio del As',
+    'Royal Diamante',
+    'Casino Neón Azul',
+    'La Ruleta de Cristal',
     'Cantina: Guardería de maridos',
-    'Cantina La Ópera',
-    'Salón Tenampa',
-    'El Gallo de Oro',
-    'La Peninsular',
-    // Molly Bloom's underground game, the one Tobey Maguire played at.
-    "Molly's Game",
-    'The Viper Room',
+    'Cantina El Nopal Feliz',
+    'Salón La Última Copa',
+    'El Gallo Desvelado',
+    'La Tequilera de Doña Chuy',
+    'El Sótano de los Faroles',
+    'Club Medianoche',
   ];
 
   /// Easter egg: shows up about once every 100 rooms.

@@ -57,8 +57,8 @@ Future<List<_Device>> _room(GameMode mode) async {
     ..setMultiplayer(true)
     ..setGameMode(mode)
     ..setPlayerName('Ana')
-    ..setRoomMetadata('Bellagio', 'secreto');
-  await host.p2p.startAdvertising('Bellagio|1/4|1|0|${mode.name}');
+    ..setRoomMetadata('Royal Diamante', 'secreto');
+  await host.p2p.startAdvertising('Royal Diamante|1/8|1|0|${mode.name}');
   if (mode == GameMode.blackjack) {
     host.bj = BlackjackProvider()..initMultiplayer(asHost: true, hostName: 'Ana', p2p: host.p2p, lobby: host.lobby);
   }
