@@ -28,9 +28,9 @@ modules:
     sources:
       - type: archive
         url: https://github.com/abdiCobos/pokerDiceDash/releases/download/v1.4.3/PokerDiceDash-1.4.3-linux-x64.tar.gz
-        sha256: FILL_AT_RELEASE
+        sha256: b4dc34e07fb50e96275c8d7ede9b7ef4ae06c4190a3a72c5fc979bfe4d04f5a1
         dest: bundle
       - type: archive
         url: https://github.com/abdiCobos/pokerDiceDash/archive/refs/tags/v1.4.3.tar.gz
-        sha256: FILL_AT_RELEASE
+        sha256: bbc0d73fb99ff111e3c06dc7d0a74bbb7a56069c1c1a1c93ea80a811e66de225
         dest: src
