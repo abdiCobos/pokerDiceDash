@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_dice_dash/models/game_state.dart';
 import 'package:poker_dice_dash/providers/game_provider.dart';
+import 'package:poker_dice_dash/services/game_settings.dart';
 import 'package:poker_dice_dash/services/p2p_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 int chipsOnTable(GameProvider g) => g.players.fold<int>(0, (a, p) => a + p.chipBalance) + g.pot;
 
@@ -258,7 +260,10 @@ void main() {
     final g = newGame(GameMode.texasHoldem, 2);
     await playUntilHandEnds(tester, g, Random(3));
     final me = g.players.firstWhere((p) => p.isLocal);
-    if (me.chipBalance == 0) g.debugSetChips(me.id, 500);
+    if (me.chipBalance == 0) {
+      g.debugSetChips(me.id, 500);
+      me.isBankrupt = false;
+    }
     for (final p in g.players.where((p) => p.isBot)) {
       g.debugSetChips(p.id, 0);
     }
@@ -278,10 +283,75 @@ void main() {
     await tester.pump(const Duration(seconds: 15));
     expect(g.roundCounter, round, reason: 'the result stays until the player moves on');
     expect(g.waitingNextHand, isTrue);
+    // A rebuy during the pause gives chips but does not deal behind the player's back.
+    final me = g.players.firstWhere((p) => p.isLocal);
+    g.debugSetChips(me.id, 0);
+    me.isBankrupt = true;
+    g.rebuyLocalPlayer();
+    await tester.pump(const Duration(seconds: 8));
+    expect(me.chipBalance, 1000);
+    expect(g.roundCounter, round, reason: 'still waiting for the button');
     g.nextHand();
     await tester.pump(const Duration(seconds: 1));
     expect(g.roundCounter, round + 1);
     expect(g.waitingNextHand, isFalse);
+    await finish(tester, g);
+  });
+
+  testWidgets('no surprise event once the match is decided: the winner is announced', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await GameSettings().load();
+    await GameSettings().setTheme(TableTheme.casino);
+    final g = newGame(GameMode.diceDash, 2);
+    await playUntilHandEnds(tester, g, Random(6));
+    final me = g.players.firstWhere((p) => p.isLocal);
+    if (me.chipBalance == 0) {
+      g.debugSetChips(me.id, 500);
+      me.isBankrupt = false; // as a rebuy would (broke seats are marked at the end of the hand)
+    }
+    for (final p in g.players.where((p) => p.isBot)) {
+      g.debugSetChips(p.id, 0);
+    }
+    g.debugRouletteNow();
+    g.scheduleNewRound(); // what "Siguiente mano" does
+    await tester.pump(const Duration(seconds: 8));
+    expect(g.roulette, isNull, reason: 'a roulette here would hide (or undo) the win');
+    expect(g.matchWinnerId, g.localPlayerId);
+    await finish(tester, g);
+  });
+
+  testWidgets('a short big blind is covered by the small blind: nobody is asked to act', (tester) async {
+    final g = newGame(GameMode.texasHoldem, 1);
+    final me = g.players.firstWhere((p) => p.isLocal);
+    final bot = g.players.firstWhere((p) => p.isBot);
+    var botActed = false;
+    var hands = 0;
+    var round = -1;
+    for (var i = 0; i < 6000 && hands < 4; i++) {
+      // Between hands: the human always starts with 5 chips (less than the big blind).
+      if (g.state.status == GameStatus.finished || g.roundCounter == 0) {
+        g.debugSetChips(me.id, 5);
+        me.isBankrupt = false;
+        if (bot.chipBalance < 100) g.debugSetChips(bot.id, 1000);
+      }
+      if (g.roundCounter != round) {
+        round = g.roundCounter;
+        hands++;
+      }
+      await tester.pump(const Duration(milliseconds: 100));
+      final idx = g.state.currentPlayerIndex;
+      // Whether the human posted the big blind (5, all-in) or the small one, the bot already
+      // covers it: there is nothing left to decide, the board just runs out.
+      if (me.chipBalance == 0 && g.state.status == GameStatus.betting && idx >= 0 && g.players[idx].id == bot.id) {
+        botActed = true;
+      }
+      if (idx >= 0 && g.players[idx].id == me.id && g.state.status == GameStatus.betting &&
+          !g.isBetting && g.centralMessage == null) {
+        g.call(me.id); // the first hand starts with 1000: just keep it moving
+      }
+    }
+    expect(hands, greaterThanOrEqualTo(4));
+    expect(botActed, isFalse);
     await finish(tester, g);
   });
 }

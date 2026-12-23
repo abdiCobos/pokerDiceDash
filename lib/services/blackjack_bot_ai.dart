@@ -16,12 +16,6 @@ class BlackjackBotBrain {
 
   BlackjackBotBrain({this.difficulty = BotDifficulty.normal, Random? random}) : _rng = random ?? Random();
 
-  static int cardValue(String v) => switch (v) {
-        'A' => 11,
-        'K' || 'Q' || 'J' => 10,
-        _ => int.tryParse(v) ?? 0,
-      };
-
   /// True when an ace still counts as 11 without busting.
   static bool isSoft(BlackjackHand h) {
     var hard = 0;
@@ -31,7 +25,7 @@ class BlackjackBotBrain {
         aces++;
         hard += 1;
       } else {
-        hard += cardValue(c.value);
+        hard += BlackjackHand.cardValue(c.value);
       }
     }
     return aces > 0 && hard + 10 <= 21;
@@ -57,7 +51,7 @@ class BlackjackBotBrain {
 
     // Pairs.
     if (canSplit && twoCards && hand.cards[0].value == hand.cards[1].value) {
-      final v = cardValue(hand.cards[0].value);
+      final v = BlackjackHand.cardValue(hand.cards[0].value);
       final split = switch (v) {
         11 || 8 => true,
         10 || 5 => false,

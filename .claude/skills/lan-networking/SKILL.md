@@ -86,5 +86,11 @@ Reuse `P2PService` framing and the GameProvider host/client pattern; add the mod
   a heir can recognise a returning player but cannot replay a token to steal a seat. No name-based seat claim.
 - State (STATE_UPDATE, BJ_STATE) goes only to seated sockets (`seatedEndpoints`); BJ_HELLO only from a seat,
   coalesced. Remote turn actions are refused while a dice event runs (`_diceEventBusy`, chaos swap).
-  Names are cut to `maxNameLength` (24). A client uses a fresh token per room joined (`newPlayerToken`),
+  Names are cut to `maxNameLength` (24). A client keeps one token per room address (`useRoomToken`), so coming back reclaims the seat,
   and a seat freed before the match forgets its token and listen port.
+- Receive buffer: a chunk without a newline is only appended (no full copy); a line over
+  `P2PService.maxLineBytes` (256 KB) drops the peer; at most `maxSockets` (16) sockets, extra
+  connections are closed. NEXT_TURN / DICE_ROLL / NEW_ROUND go to seated sockets only
+  (`_sendToSeats`). A repeated JOIN_REQUEST from a socket already on that seat only gets
+  ASSIGN_SEAT back. Seats that left for good do not count toward `maxSeats`. Unknown game mode /
+  phase names from a newer host are ignored (`asNameMap`), never thrown.

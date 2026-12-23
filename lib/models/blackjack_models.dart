@@ -25,7 +25,7 @@ class BlackjackHand {
     int total = 0;
     int aces = 0;
     for (final c in cards) {
-      final v = _cardValue(c.value);
+      final v = cardValue(c.value);
       total += v;
       if (v == 11) aces++;
     }
@@ -43,13 +43,12 @@ class BlackjackHand {
   bool get canSplit => cards.length == 2 && cards[0].value == cards[1].value;
   bool get isFinished => isStanding || isBusted || isBlackjack || isCharlie;
 
-  int _cardValue(String v) {
-    switch (v) {
-      case 'A': return 11;
-      case 'K': case 'Q': case 'J': return 10;
-    default: return int.tryParse(v) ?? 0;
-    }
-  }
+  /// Blackjack value of one card (an ace counts 11 here; handValue lowers it when needed).
+  static int cardValue(String v) => switch (v) {
+        'A' => 11,
+        'K' || 'Q' || 'J' => 10,
+        _ => int.tryParse(v) ?? 0,
+      };
 
   BlackjackHand copyWith({
     List<CardModel>? cards,
@@ -118,8 +117,6 @@ class BlackjackPlayer {
 
   BlackjackHand get currentHand => hands[activeHandIndex];
   bool get isBlackjack => hands.length == 1 && hands[0].isBlackjack;
-  bool get isFinished =>
-      hands.every((h) => h.isFinished || h.cards.isEmpty);
   bool get canSplit =>
       hands.length == 1 && hands[0].canSplit && !hands[0].isDoubledDown;
 

@@ -4,7 +4,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'providers/game_provider.dart';
 import 'services/p2p_service.dart';
-import 'services/logger_service.dart';
 import 'services/game_settings.dart';
 import 'l10n/l10n.dart';
 import 'ui/screens/lobby_screen.dart';
@@ -12,7 +11,6 @@ import 'ui/screens/lobby_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  AppLogger().init();
 
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,

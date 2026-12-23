@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -92,7 +93,13 @@ class UpdateChecker {
         req.headers.set(HttpHeaders.userAgentHeader, 'PokerDiceDash/$appVersion');
         final res = await req.close().timeout(const Duration(seconds: 8));
         if (res.statusCode != 200) return null;
-        final body = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 8));
+        // The release JSON is a few KB: stop reading a huge (broken or hostile) answer at 1 MB.
+        final bytes = BytesBuilder(copy: false);
+        await for (final chunk in res.timeout(const Duration(seconds: 8))) {
+          bytes.add(chunk);
+          if (bytes.length > 1024 * 1024) return null;
+        }
+        final body = utf8.decode(bytes.takeBytes(), allowMalformed: true);
         await prefs.setInt(_lastCheckKey, now.millisecondsSinceEpoch);
         return parseRelease(body);
       } finally {

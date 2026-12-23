@@ -1275,20 +1275,8 @@ class _BlackjackTableScreenState extends State<BlackjackTableScreen> with Ticker
     );
   }
 
-  String _singleCardValue(BlackjackHand hand) {
-    if (hand.cards.isEmpty) return '?';
-    final v = hand.cards[0].value;
-    switch (v) {
-      case 'A':
-        return '11';
-      case 'K':
-      case 'Q':
-      case 'J':
-        return '10';
-      default:
-        return v;
-    }
-  }
+  String _singleCardValue(BlackjackHand hand) =>
+      hand.cards.isEmpty ? '?' : '${BlackjackHand.cardValue(hand.cards[0].value)}';
 
   bool _isCurrentPlayer(BlackjackPlayer player, BlackjackProvider bj) {
     if (bj.phase != BlackjackPhase.playerTurn) return false;

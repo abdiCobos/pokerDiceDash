@@ -24,6 +24,12 @@ ask the user which one is intended before "fixing" either.
 - Showdown: `HandEvaluator` best 5 of 7, paid with main and side pots (`PotCalculator`).
 - Bankruptcy: anyone with 0 chips at a deal is `isBankrupt` (folded, no cards). Bots are then out
   of the game (seat shows "Eliminado"); a human can rebuy to 1000 with RECOMPRAR.
+  Seats at 0 are already marked at the end of the hand (`_afterHand`, while 2+ seats have chips),
+  so RECOMPRAR shows during the "Siguiente mano" pause; a rebuy then never deals by itself.
+- No surprise event (cockfight / raid / roulette) once fewer than 2 seats have chips: the deal
+  decides the match first.
+- A short all-in big blind is the real bet to match: a small blind that already covers it is not
+  asked to act (`_bettingIsOver` compares with the biggest bet on the table, not the nominal 20).
 - Next hand: against bots the table waits for "Siguiente mano" (`waitingNextHand`, `nextHand()`),
   so the player can read the showdown; on the LAN it starts 10 s after the end. Tests turn the
   wait off in test/flutter_test_config.dart (`waitForNextHandTap`).

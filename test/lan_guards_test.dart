@@ -170,7 +170,7 @@ void main() {
     // A socket that never gets a seat (say, a wrong password) must not receive the table.
     var spied = 0;
     spyP2p.onMessageReceived.listen((m) {
-      if (m['type'] == 'STATE_UPDATE') spied++;
+      if (const {'STATE_UPDATE', 'NEXT_TURN', 'DICE_ROLL', 'NEW_ROUND'}.contains(m['type'])) spied++;
     });
     expect(await spyP2p.connectToHost('127.0.0.1', hostP2p.hostPort!), isTrue);
     expect(await luisP2p.connectToHost('127.0.0.1', hostP2p.hostPort!), isTrue);
@@ -200,5 +200,16 @@ void main() {
     await waitFor(() => luis.chipBalance == 0, reason: 'the 6+6 all-in still happens');
     expect(spied, 0);
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('one token per room: coming back to the same room reclaims the seat', () {
+    final g = GameProvider(p2pService: P2PService());
+    addTearDown(g.dispose);
+    g.useRoomToken('192.168.1.5:47474');
+    final first = g.playerToken;
+    g.useRoomToken('192.168.1.9:47474');
+    expect(g.playerToken, isNot(first), reason: 'another host never sees this token');
+    g.useRoomToken('192.168.1.5:47474');
+    expect(g.playerToken, first);
+  });
 }
 

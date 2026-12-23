@@ -61,9 +61,10 @@ class GameProvider extends ChangeNotifier {
   String? _playerToken;
   String get playerToken => _playerToken ??= _randomToken();
 
-  /// A fresh token for each room we join: a host only ever learns the token for its own
-  /// room, so it cannot replay it to take our seat in another room (or skip its password).
-  void newPlayerToken() => _playerToken = _randomToken();
+  /// One token per room (keyed by its address): a host only ever learns the token for its own
+  /// room, so it cannot replay it elsewhere, and coming back to the same room reclaims the seat.
+  final Map<String, String> _roomTokens = {};
+  void useRoomToken(String room) => _playerToken = _roomTokens.putIfAbsent(room, _randomToken);
   String _randomToken() {
     final r = Random.secure();
     return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
@@ -801,7 +802,15 @@ class GameProvider extends ChangeNotifier {
     if (live < 2) return false;
     final can = _canBet;
     if (can.isEmpty) return true;
-    if (can.length == 1) return (_betsThisPhase[can.first.id] ?? 0) >= _currentBet;
+    if (can.length == 1) {
+      // Match the biggest bet actually on the table: a big blind posted short (all-in for 5)
+      // is covered by a 10 small blind, even though the nominal bet is 20.
+      final mine = _betsThisPhase[can.first.id] ?? 0;
+      final top = _players
+          .where((p) => p.id != can.first.id && !p.isFolded && !p.isBankrupt && p.hand.isNotEmpty)
+          .fold<int>(0, (m, p) => max(m, _betsThisPhase[p.id] ?? 0));
+      return mine >= top;
+    }
     return false;
   }
 
@@ -1102,6 +1111,18 @@ class GameProvider extends ChangeNotifier {
     if (key.isNotEmpty && _tokenToPlayer.containsKey(key)) {
       final seatId = _tokenToPlayer[key]!;
       final existing = _players.where((p) => p.id == seatId).firstOrNull;
+      if (existing != null && _endpointPlayer[endpointId] == seatId) {
+        // Already seated on this socket: a repeated request just gets its seat again,
+        // without a full state + roster burst to everybody.
+        _p2pService.sendMessage(endpointId, {
+          'type': 'ASSIGN_SEAT',
+          'endpointId': endpointId,
+          'playerId': seatId,
+          'gameMode': _gameMode.name,
+        });
+        broadcastState();
+        return;
+      }
       if (existing != null) {
         final oldEndpoints = _endpointPlayer.entries
             .where((e) => e.value == seatId && e.key != endpointId)
@@ -1132,7 +1153,8 @@ class GameProvider extends ChangeNotifier {
 
     // One seat per connection, and never more seats than the table has.
     if (_endpointPlayer.containsKey(endpointId)) return;
-    if (_players.length >= maxSeats) {
+    // Seats whose owner left for good do not count: they only wait for a comeback.
+    if (_players.where((p) => !_leftSeats.contains(p.id)).length >= maxSeats) {
       _p2pService.sendMessage(endpointId, {'type': 'JOIN_REJECTED', 'reason': 'room_full'});
       return;
     }
@@ -1441,7 +1463,7 @@ class GameProvider extends ChangeNotifier {
             // Texas has no dice step: a client must not show "lanzar dados" there.
             status: _gameMode == GameMode.diceDash ? GameStatus.diceTurn : GameStatus.betting,
 
-            phase: phase != null ? PokerPhase.values.byName(phase) : null,
+            phase: phase != null ? PokerPhase.values.asNameMap()[phase] : null,
 
             revealedCommunityCount: revealed ?? _state.revealedCommunityCount,
 
@@ -1610,7 +1632,7 @@ class GameProvider extends ChangeNotifier {
 
     if (_isHost) {
 
-      _p2pService.broadcastMessage({
+      _sendToSeats({
 
         'type': 'NEXT_TURN',
 
@@ -1726,7 +1748,7 @@ class GameProvider extends ChangeNotifier {
 
     if (_isHost) {
 
-      _p2pService.broadcastMessage({
+      _sendToSeats({
 
         'type': 'NEXT_TURN',
 
@@ -1886,11 +1908,19 @@ class GameProvider extends ChangeNotifier {
 
   /// Against bots the table waits for "Siguiente mano", so the player can see why the hand
   /// was won or lost; on the network nobody can hold the table, so it waits 10 s.
+  @visibleForTesting
   static bool waitForNextHandTap = true; // tests turn it off (test/flutter_test_config.dart)
   bool _waitingNextHand = false;
   bool get waitingNextHand => _waitingNextHand;
 
   void _afterHand() {
+    // Broke now, not at the next deal: RECOMPRAR shows during the pause. Only while two seats
+    // still have chips (otherwise the deal ends the match: last one with chips wins).
+    if (_players.where((p) => p.chipBalance > 0).length >= 2) {
+      for (final p in _players.where((p) => p.chipBalance <= 0)) {
+        p.isBankrupt = true;
+      }
+    }
     if (!_isMultiplayer && waitForNextHandTap) {
       _waitingNextHand = true;
       notifyListeners();
@@ -1913,15 +1943,17 @@ class GameProvider extends ChangeNotifier {
     if (_cockFight != null || _cockTimer != null) return;
     if (_raid != null || _raidTimer != null) return;
     if (_roulette != null || _rouletteTimer != null) return;
-    if (_rouletteDue()) {
+    // Events need a game going on: with one seat left with chips the deal decides the match.
+    final inPlay = _players.where((p) => p.chipBalance > 0 && !isJailed(p.id)).length >= 2;
+    if (inPlay && _rouletteDue()) {
       _startRoulette();
       return;
     }
-    if (_raidDue()) {
+    if (inPlay && _raidDue()) {
       _startRaid();
       return;
     }
-    if (_cockFightDue()) {
+    if (inPlay && _cockFightDue()) {
       _startCockFight();
       return;
     }
@@ -2607,7 +2639,7 @@ class GameProvider extends ChangeNotifier {
 
     if (_isHost) {
 
-      _p2pService.broadcastMessage({
+      _sendToSeats({
 
         'type': 'DICE_ROLL',
 
@@ -2885,7 +2917,7 @@ class GameProvider extends ChangeNotifier {
 
     if (_isHost) {
 
-      _p2pService.broadcastMessage({
+      _sendToSeats({
 
         'type': 'NEW_ROUND',
         'dealerIndex': dealerIdx,
@@ -3212,7 +3244,9 @@ class GameProvider extends ChangeNotifier {
       _isPotFlying = false;
       _centralMessage = null;
       broadcastState();
-      scheduleNewRound();
+      // The next hand is already on its way (the 'Siguiente mano' button or the LAN timer).
+      if (!_waitingNextHand && _newRoundTimer == null) scheduleNewRound();
+      notifyListeners();
       return;
     }
     notifyListeners();
@@ -3260,7 +3294,9 @@ class GameProvider extends ChangeNotifier {
 
       broadcastState();
 
-      scheduleNewRound();
+      // The next hand is already on its way (the 'Siguiente mano' button or the LAN timer).
+      if (!_waitingNextHand && _newRoundTimer == null) scheduleNewRound();
+      notifyListeners();
 
       return;
 
@@ -3344,6 +3380,13 @@ class GameProvider extends ChangeNotifier {
 
 
   /// Coalesces bursts of state changes into one send (~11 per second max).
+  /// Host messages go to seated sockets only (not to one that failed the password).
+  void _sendToSeats(Map<String, dynamic> message) {
+    for (final ep in _endpointPlayer.keys.toList()) {
+      _p2pService.sendMessage(ep, message);
+    }
+  }
+
   void broadcastState() {
     if (!_isHost || _isDisposed || _gameMode == GameMode.blackjack) return;
     if (_broadcastTimer != null) return;
@@ -3378,7 +3421,7 @@ class GameProvider extends ChangeNotifier {
 
     if (state['gameMode'] != null) {
 
-      _gameMode = GameMode.values.byName(state['gameMode'] as String);
+      _gameMode = GameMode.values.asNameMap()[state['gameMode']] ?? _gameMode; // unknown (newer host): keep ours
 
     }
 

@@ -17,6 +17,7 @@ class SoundService {
   bool enabled = true;
 
   /// Tests set this to a list to record which sounds the game asked for.
+  @visibleForTesting
   static List<String>? debugLog;
 
   /// Failed plays this session. A broken audio stack (e.g. Linux without a working

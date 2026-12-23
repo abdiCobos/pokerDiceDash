@@ -120,5 +120,26 @@ void main() {
     await settle(tester, bj);
     await tester.pump(const Duration(seconds: 15));
   });
+
+  testWidgets('split, double one hand: each hand is paid on its own bet', (tester) async {
+    final bj = await deal(tester, ['10', '6'], ['8', '8']); // dealer 16, player 8+8, bet 100
+    // Split: hand 1 gets a 3 (11) and doubles onto a 10 (21); hand 2 gets a 9 (17) and stands.
+    // The dealer then draws a 5: 21.
+    bj.debugStackDeck([c('3'), c('9'), c('10', Suit.clubs), c('5', Suit.clubs)]);
+    bj.splitPair('0');
+    await tester.pump(const Duration(milliseconds: 300));
+    bj.doubleDown('0');
+    await tester.pump(const Duration(milliseconds: 600));
+    bj.stand('0');
+    await settle(tester, bj);
+    final me = bj.localPlayer;
+    expect(me.hands.length, 2);
+    expect(me.hands[0].betAmount, 200, reason: 'the doubled hand');
+    expect(me.hands[1].betAmount, 100);
+    // Dealer 21: the doubled 21 pushes (200 back), the 17 loses: net -100.
+    expect(bj.roundNet['0'], -100);
+    expect(me.chipBalance, 900);
+    await tester.pump(const Duration(seconds: 15));
+  });
 }
 

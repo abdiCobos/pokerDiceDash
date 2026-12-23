@@ -19,7 +19,6 @@ class BlackjackProvider extends ChangeNotifier {
   List<BlackjackPlayer> get players => _state.players;
   BlackjackPlayer? get dealer => players.cast<BlackjackPlayer?>().firstWhere((p) => p!.isDealer, orElse: () => null);
   List<BlackjackPlayer> get activePlayers => players.where((p) => !p.isDealer).toList();
-  List<BlackjackPlayer> get botPlayers => players.where((p) => p.isBot).toList();
   BlackjackPlayer get localPlayer => players.firstWhere(
         (p) => p.isLocal,
         // A client can render before the host's first state names its seat.
@@ -752,9 +751,7 @@ class BlackjackProvider extends ChangeNotifier {
   int _dealerUpcardValue() {
     final d = dealer;
     if (d == null || d.hands.isEmpty || d.hands[0].cards.isEmpty) return 10;
-    final v = d.hands[0].cards[0].value;
-    if (v == 'A') return 11;
-    return int.tryParse(v) ?? 10;
+    return BlackjackHand.cardValue(d.hands[0].cards[0].value);
   }
 
   /// Plays one action for a bot and, if its hand is still open, schedules the
@@ -932,7 +929,9 @@ class BlackjackProvider extends ChangeNotifier {
         updated[pIdx] = updated[pIdx].copyWith(hands: [hand1, hand2]);
         _state = _state.copyWith(players: updated);
         _logAndNotify('splitPair-firstHand21');
-        _advanceToNextActivePlayer();
+        // Delayed like stand(): an immediate move let a bot's play loop and the next turn
+        // both act on the second hand.
+        Future.delayed(const Duration(milliseconds: 400), _advanceToNextActivePlayer);
       }
     } catch (e, s) {
       AppLogger().error('BJ:splitPair crash: $e', s);

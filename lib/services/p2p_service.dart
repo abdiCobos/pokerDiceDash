@@ -199,6 +199,10 @@ class P2PService {
 
         server.listen(
           (Socket clientSocket) {
+            if (_connectedSockets.length >= maxSockets) {
+              clientSocket.destroy(); // a flood of empty connections must not eat the host's memory
+              return;
+            }
             final endpointId =
                 '${clientSocket.remoteAddress.address}:${clientSocket.remotePort}';
             _registerSocket(endpointId, clientSocket);
@@ -431,6 +435,15 @@ class P2PService {
     _lastSeen[endpointId] = DateTime.now();
     final buffer = _receiveBuffers.putIfAbsent(endpointId, () => BytesBuilder(copy: false));
     buffer.add(payload);
+    // No newline in this chunk: just keep it, without copying everything pending again
+    // (a peer sending 1 byte at a time would otherwise cost a full copy per byte).
+    if (!payload.contains(0x0A)) {
+      if (buffer.length > maxLineBytes) {
+        AppLogger().error('P2P: $endpointId sent ${buffer.length} bytes without a newline, disconnecting');
+        _handleDisconnected(endpointId);
+      }
+      return;
+    }
 
     final all = buffer.takeBytes();
     var start = 0;
@@ -453,7 +466,8 @@ class P2PService {
     }
   }
 
-  static const maxLineBytes = 1024 * 1024;
+  static const maxLineBytes = 256 * 1024; // a full table snapshot is a few KB
+  static const maxSockets = 16; // 8 seats plus room for reconnections
 
   void _processLine(String endpointId, List<int> bytes) {
     try {

@@ -108,7 +108,7 @@ void main() {
     expect(bj.phase, BlackjackPhase.insurance);
     bj.takeInsurance('0', false);
     await settle(tester, bj);
-    for (final b in bj.botPlayers) {
+    for (final b in bj.players.where((p) => p.isBot)) {
       expect(b.insuranceBet, 0);
     }
     expect(bj.phase, BlackjackPhase.roundEnd);
