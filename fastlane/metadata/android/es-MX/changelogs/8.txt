@@ -1,0 +1,3 @@
+• Nueva versión para Linux (Debian 12, Ubuntu 22.04 o posterior), y pronto en Flathub.
+• En PC (Windows y Linux), Ajustes → Copiar registro: pégalo al reportar un error. El registro se queda en tu equipo.
+• Descripción de la tienda actualizada con los eventos sorpresa y la eliminación de bots.

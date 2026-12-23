@@ -81,6 +81,11 @@
   </supports>
 
   <releases>
+    <release version="1.4.3" date="2026-12-22">
+      <description>
+        <p>First Linux and Flathub release. On PC, Settings, Copy log copies a local log to paste into a bug report.</p>
+      </description>
+    </release>
     <release version="1.4.2" date="2026-12-22">
       <description>
         <p>Fixes: a won match can no longer be undone by a surprise event, a short all-in big blind is played correctly, rejoining a LAN room gives your seat back, steadier network play and new room names.</p>
