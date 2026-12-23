@@ -1187,10 +1187,10 @@ class _LobbyScreenState extends State<LobbyScreen> {
             if (AppLogger().filePath != null)
               TextButton.icon(
                 onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  final done = context.t.logCopied;
                   await Clipboard.setData(ClipboardData(text: AppLogger().tail()));
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t.logCopied)));
-                  }
+                  messenger.showSnackBar(SnackBar(content: Text(done)));
                 },
                 icon: const Icon(Icons.bug_report_outlined, size: 18, color: Colors.white54),
                 label: Text(context.t.copyLog, style: const TextStyle(color: Colors.white54)),
