@@ -1,0 +1,5 @@
+• Once you have won the match, no surprise event can undo it.
+• A short all-in big blind is played correctly: nobody gives chips away.
+• Leave a LAN room and come back: you get your seat and chips back.
+• REBUY shows up as soon as you run out of chips.
+• Steadier, safer LAN play and new room names.
