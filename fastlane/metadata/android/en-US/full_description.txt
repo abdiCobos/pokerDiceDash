@@ -10,6 +10,15 @@ Before every move you roll two dice, and some rolls shake up the hand:
 • 6 + 1, Extra card: you get a third card and keep the best two.
 • Total 7, Lucky dice: the pot grows by 30% (once per hand).
 
+<b>Surprise events, one per scene</b>
+Every 10 to 15 minutes something happens between hands:
+• Mexican cantina: a cockfight. Bet on the favourite or the underdog.
+• Underground den: a police raid. Bribe, hide your chips, run, snitch or give up, and watch out for jail.
+• Luxury casino: roulette with a croupier. Red or black, even or odd, or a single number.
+
+<b>Play to win, like real poker</b>
+Bots that run out of chips are out of the game; knock them all out and you win the match. After each hand the table waits for you to tap Next hand, so you can see why you won or lost.
+
 <b>Texas Hold'em</b>
 Classic poker with blinds, side pots and the full rule set.
 
@@ -20,7 +29,7 @@ Hit, stand, double or split. Blackjack pays 3 to 2, the dealer stands on 17, 5-C
 Opponents at three levels (easy, normal and hard) that weigh their odds, bluff and play differently from each other.
 
 <b>Multiplayer on your local network</b>
-• Create a room and join from other phones or Windows PCs on the same Wi-Fi.
+• Create a room for up to 8 players and join from other phones or Windows PCs on the same Wi-Fi.
 • Rooms show up on their own; you can also join by IP.
 • Poker and Blackjack over the network, with an optional password and automatic reconnection.
 

@@ -12,6 +12,15 @@ Antes de cada jugada tiras dos dados, y algunas combinaciones cambian la mano:
 • 6 + 1, Carta extra: recibes una tercera carta y te quedas con las dos mejores.
 • Suma 7, Dados de la suerte: el bote crece un 30 % (una vez por mano).
 
+<b>Eventos sorpresa según el ambiente</b>
+Cada 10 a 15 minutos pasa algo entre una mano y otra:
+• Cantina mexicana: pelea de gallos. Apuesta al favorito o al de abajo.
+• Garito clandestino: redada de la policía. Soborna, esconde fichas, huye, delata o ríndete, y cuidado con la cárcel.
+• Casino de lujo: ruleta con crupier. Rojo o negro, par o impar, o un número.
+
+<b>Como en el póker real</b>
+Los bots que se quedan sin fichas quedan eliminados; si los eliminas a todos, ganas la partida. Al terminar cada mano la mesa espera a que pulses Siguiente mano, para que veas con calma por qué ganaste o perdiste.
+
 <b>Texas Hold'em</b>
 El póker clásico con ciegas, botes paralelos y todo el reglamento.
 
@@ -22,7 +31,7 @@ Pide, plántate, dobla o divide. Blackjack paga 3 a 2, el crupier se planta en 1
 Rivales en tres niveles (fácil, normal y difícil) que calculan sus probabilidades, farolean y juegan distinto unos de otros.
 
 <b>Multijugador en tu red local</b>
-• Crea una sala y únete desde otros móviles o PC con Windows en la misma red Wi-Fi.
+• Crea una sala para hasta 8 jugadores y únete desde otros móviles o PC con Windows en la misma red Wi-Fi.
 • Las salas aparecen solas; también puedes entrar por IP.
 • Póker y Blackjack en red, con contraseña opcional y reconexión automática.
 

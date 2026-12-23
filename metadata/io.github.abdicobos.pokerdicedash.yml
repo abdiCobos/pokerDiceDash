@@ -12,9 +12,9 @@ RepoType: git
 Repo: https://github.com/abdiCobos/pokerDiceDash.git
 
 Builds:
-  - versionName: 1.0.0
-    versionCode: 1001
-    commit: 9cb1281dbc61e77428021f9ec1ac097cdb3113b6
+  - versionName: 1.4.2
+    versionCode: 1007
+    commit: 3819df5b7db0842787f6e9120abbc93a0340cc17
     output: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
     srclibs:
       - flutter@3.38.9
@@ -25,12 +25,13 @@ Builds:
       - linux/
       - web/
     prebuild: $$flutter$$/bin/flutter config --no-analytics
-    build: $$flutter$$/bin/flutter build apk --release --split-per-abi --dart-define=UPDATE_CHECK=false --target-platform=android-arm
+    build: $$flutter$$/bin/flutter build apk --release --split-per-abi --dart-define=UPDATE_CHECK=false
+      --target-platform=android-arm
     ndk: 28.2.13676358
 
-  - versionName: 1.0.0
-    versionCode: 2001
-    commit: 9cb1281dbc61e77428021f9ec1ac097cdb3113b6
+  - versionName: 1.4.2
+    versionCode: 2007
+    commit: 3819df5b7db0842787f6e9120abbc93a0340cc17
     output: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
     srclibs:
       - flutter@3.38.9
@@ -41,12 +42,13 @@ Builds:
       - linux/
       - web/
     prebuild: $$flutter$$/bin/flutter config --no-analytics
-    build: $$flutter$$/bin/flutter build apk --release --split-per-abi --dart-define=UPDATE_CHECK=false --target-platform=android-arm64
+    build: $$flutter$$/bin/flutter build apk --release --split-per-abi --dart-define=UPDATE_CHECK=false
+      --target-platform=android-arm64
     ndk: 28.2.13676358
 
-  - versionName: 1.0.0
-    versionCode: 4001
-    commit: 9cb1281dbc61e77428021f9ec1ac097cdb3113b6
+  - versionName: 1.4.2
+    versionCode: 4007
+    commit: 3819df5b7db0842787f6e9120abbc93a0340cc17
     output: build/app/outputs/flutter-apk/app-x86_64-release.apk
     srclibs:
       - flutter@3.38.9
@@ -57,7 +59,8 @@ Builds:
       - linux/
       - web/
     prebuild: $$flutter$$/bin/flutter config --no-analytics
-    build: $$flutter$$/bin/flutter build apk --release --split-per-abi --dart-define=UPDATE_CHECK=false --target-platform=android-x64
+    build: $$flutter$$/bin/flutter build apk --release --split-per-abi --dart-define=UPDATE_CHECK=false
+      --target-platform=android-x64
     ndk: 28.2.13676358
 
 AutoUpdateMode: Version
@@ -67,5 +70,5 @@ VercodeOperation:
   - 2000 + %c
   - 4000 + %c
 UpdateCheckData: pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
-CurrentVersion: 1.0.0
-CurrentVersionCode: 4001
+CurrentVersion: 1.4.2
+CurrentVersionCode: 4007
