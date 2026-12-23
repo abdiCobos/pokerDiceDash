@@ -664,6 +664,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get nextHand => 'Siguiente mano';
 
   @override
+  String get copyLog => 'Copiar registro';
+
+  @override
+  String get logCopied => 'Registro copiado: pégalo en tu reporte en GitHub';
+
+  @override
   String get eliminated => 'Eliminado';
 
   @override

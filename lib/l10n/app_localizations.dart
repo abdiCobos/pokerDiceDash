@@ -1286,6 +1286,18 @@ abstract class AppLocalizations {
   /// **'Siguiente mano'**
   String get nextHand;
 
+  /// No description provided for @copyLog.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar registro'**
+  String get copyLog;
+
+  /// No description provided for @logCopied.
+  ///
+  /// In es, this message translates to:
+  /// **'Registro copiado: pégalo en tu reporte en GitHub'**
+  String get logCopied;
+
   /// No description provided for @eliminated.
   ///
   /// In es, this message translates to:

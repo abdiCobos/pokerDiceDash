@@ -46,6 +46,17 @@ description: Preparing a Poker Dice Dash release for F-Droid (applicationId, FOS
 - Test: Docker Desktop, `debian:12` and `ubuntu:22.04` with those libs + Xvfb, extract the tarball, run 12 s,
   screenshot with xwd. nsd has no Linux plugin: discovery uses the UDP beacon (47475) and "Por IP" (TCP 47474).
 
+# Flathub (flatpak/)
+- `flatpak/io.github.abdicobos.pokerdicedash.yml` packs the GitHub release tarball (Flutter cannot build offline in
+  the Flathub builder) plus desktop file, AppStream metainfo and icon from the tagged source archive. At each release:
+  bump both URLs, both sha256 and add a <release> to the metainfo. Runtime org.freedesktop.Platform 26.08.
+- Local test in WSL (flatpak + flatpak-builder installed, user-level flathub remote): a manifest copy with `path:` to
+  the freshly built tarball and `type: dir` for the source, `flatpak-builder --user --install --repo=repo`, then
+  `flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest|repo`. Locally the repo lint reports
+  unmirrored screenshots (Flathub's own build mirrors them); everything else must be clean.
+- Desktop log: AppLogger writes $XDG_STATE_HOME/poker_dice_dash/poker_dice_dash.log (Flatpak: ~/.var/app/<id>/.local/state),
+  %LOCALAPPDATA%\poker_dice_dash on Windows; Ajustes has "Copiar registro". Local only, never sent.
+
 # Testing the recipe in WSL Ubuntu (before tagging / sending the MR)
 - Ubuntu already has `fdroidserver`, `openjdk-17-jdk-headless`, `unzip` (the user ran the sudo apt
   install; never type the sudo password). Use JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 (default java is 25).

@@ -198,6 +198,8 @@
   "chaosSubtitle": "Hands are being swapped",
   "rebuy": "REBUY",
   "nextHand": "Next hand",
+  "copyLog": "Copy log",
+  "logCopied": "Log copied: paste it into your GitHub report",
   "eliminated": "Out",
   "winnerBadge": "WINNER +{amount}",
   "betAmount": "Bet: ${amount}",

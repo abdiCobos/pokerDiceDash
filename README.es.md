@@ -129,6 +129,10 @@ dart pub add card_table_engine
 
 Código y documentación: [github.com/abdiCobos/card_table_engine](https://github.com/abdiCobos/card_table_engine)
 
+## Reportar un error
+
+Abre un [issue](https://github.com/abdiCobos/pokerDiceDash/issues). En PC (Windows o Linux), entra en **Ajustes → Copiar registro** y pégalo en el issue: nos dice qué falló. El registro se queda en tu equipo; no se envía nada.
+
 ## Licencia
 
 Software libre bajo **GPL-3.0-or-later**. Ver [LICENSE](LICENSE).

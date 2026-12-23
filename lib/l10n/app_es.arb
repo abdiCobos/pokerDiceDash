@@ -371,6 +371,8 @@
   "chaosSubtitle": "Intercambio de manos activado",
   "rebuy": "RECOMPRAR",
   "nextHand": "Siguiente mano",
+  "copyLog": "Copiar registro",
+  "logCopied": "Registro copiado: pégalo en tu reporte en GitHub",
   "eliminated": "Eliminado",
   "winnerBadge": "GANADOR +{amount}",
   "@winnerBadge": {

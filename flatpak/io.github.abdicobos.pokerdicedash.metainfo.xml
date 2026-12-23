@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.abdicobos.pokerdicedash</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>Poker Dice Dash</name>
+  <summary>Poker with dice, Texas Hold'em and Blackjack</summary>
+  <summary xml:lang="es">Póker con dados, Texas Hold'em y Blackjack</summary>
+
+  <developer id="io.github.abdicobos">
+    <name>abdiCobos</name>
+  </developer>
+
+  <description>
+    <p>
+      Poker Dice Dash is a pocket casino: poker with dice, classic Texas Hold'em and Blackjack.
+      Play against bots or with friends on the same Wi-Fi network. No accounts, no ads, no servers.
+    </p>
+    <p xml:lang="es">
+      Poker Dice Dash es un casino de bolsillo: póker con dados, Texas Hold'em clásico y Blackjack.
+      Juega contra bots o con tus amigos en la misma red Wi-Fi. Sin cuentas, sin anuncios y sin servidores.
+    </p>
+    <ul>
+      <li>Dice Dash: before every move you roll two dice, and some rolls shake up the hand</li>
+      <li xml:lang="es">Dice Dash: antes de cada jugada tiras dos dados, y algunas tiradas cambian la mano</li>
+      <li>Surprise events by scene: a cockfight, a police raid and roulette with a croupier</li>
+      <li xml:lang="es">Eventos sorpresa según el ambiente: pelea de gallos, redada de la policía y ruleta con crupier</li>
+      <li>Bots at three levels that can be knocked out, like in real poker</li>
+      <li xml:lang="es">Bots en tres niveles que pueden quedar eliminados, como en el póker real</li>
+      <li>Local network play with Android and Windows devices, with an optional password</li>
+      <li xml:lang="es">Juego en red local con dispositivos Android y Windows, con contraseña opcional</li>
+      <li>Four pixel-art scenes, in English and Spanish</li>
+      <li xml:lang="es">Cuatro ambientes en pixel art, en inglés y español</li>
+    </ul>
+    <p>
+      The game keeps a local log (Settings, Copy log) to paste into a bug report. Nothing is sent anywhere.
+    </p>
+    <p xml:lang="es">
+      El juego guarda un registro local (Ajustes, Copiar registro) para pegarlo en un reporte de errores. No se envía nada.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.abdicobos.pokerdicedash.desktop</launchable>
+
+  <url type="homepage">https://github.com/abdiCobos/pokerDiceDash</url>
+  <url type="bugtracker">https://github.com/abdiCobos/pokerDiceDash/issues</url>
+  <url type="vcs-browser">https://github.com/abdiCobos/pokerDiceDash</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>The main menu in the Luxury casino scene</caption>
+      <image>https://raw.githubusercontent.com/abdiCobos/pokerDiceDash/main/docs/screenshots/linux_menu_casino.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Texas Hold'em in the Underground den</caption>
+      <image>https://raw.githubusercontent.com/abdiCobos/pokerDiceDash/main/docs/screenshots/texas_garito.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Texas Hold'em in the Mexican cantina</caption>
+      <image>https://raw.githubusercontent.com/abdiCobos/pokerDiceDash/main/docs/screenshots/texas_cantina.png</image>
+    </screenshot>
+  </screenshots>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#7a1f2b</color>
+    <color type="primary" scheme_preference="dark">#3d0f16</color>
+  </branding>
+
+  <content_rating type="oars-1.1">
+    <content_attribute id="money-gambling">mild</content_attribute>
+    <content_attribute id="violence-cartoon">mild</content_attribute>
+    <content_attribute id="drugs-tobacco">mild</content_attribute>
+    <content_attribute id="social-chat">none</content_attribute>
+  </content_rating>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+
+  <releases>
+    <release version="1.4.2" date="2026-12-22">
+      <description>
+        <p>Fixes: a won match can no longer be undone by a surprise event, a short all-in big blind is played correctly, rejoining a LAN room gives your seat back, steadier network play and new room names.</p>
+      </description>
+    </release>
+    <release version="1.4.1" date="2026-12-16">
+      <description>
+        <p>Bots can be knocked out, the table waits for "Next hand", plus Blackjack and network fixes.</p>
+      </description>
+    </release>
+    <release version="1.4.0" date="2026-11-16">
+      <description>
+        <p>Surprise events in Dice Dash: cockfight, police raid and roulette.</p>
+      </description>
+    </release>
+  </releases>
+</component>

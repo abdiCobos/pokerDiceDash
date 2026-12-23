@@ -1183,6 +1183,18 @@ class _LobbyScreenState extends State<LobbyScreen> {
             );
           }),
           actions: [
+            // PC only: the local log, to paste into a bug report (nothing is sent anywhere).
+            if (AppLogger().filePath != null)
+              TextButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: AppLogger().tail()));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t.logCopied)));
+                  }
+                },
+                icon: const Icon(Icons.bug_report_outlined, size: 18, color: Colors.white54),
+                label: Text(context.t.copyLog, style: const TextStyle(color: Colors.white54)),
+              ),
             TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: Text(context.t.cancel, style: TextStyle(color: Colors.white54)),

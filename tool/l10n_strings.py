@@ -239,6 +239,8 @@ S = {
     'chaosSubtitle': ('Intercambio de manos activado', 'Hands are being swapped'),
     'rebuy': ('RECOMPRAR', 'REBUY'),
     'nextHand': ('Siguiente mano', 'Next hand'),
+    'copyLog': ('Copiar registro', 'Copy log'),
+    'logCopied': ('Registro copiado: pégalo en tu reporte en GitHub', 'Log copied: paste it into your GitHub report'),
     'eliminated': ('Eliminado', 'Out'),
     'winnerBadge': ('GANADOR +{amount}', 'WINNER +{amount}'),
     'betAmount': ('Apuesta: \\${amount}', 'Bet: \\${amount}'),

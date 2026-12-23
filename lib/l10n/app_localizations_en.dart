@@ -661,6 +661,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nextHand => 'Next hand';
 
   @override
+  String get copyLog => 'Copy log';
+
+  @override
+  String get logCopied => 'Log copied: paste it into your GitHub report';
+
+  @override
   String get eliminated => 'Out';
 
   @override

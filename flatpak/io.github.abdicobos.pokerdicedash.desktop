@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Poker Dice Dash
+GenericName=Pocket casino
+GenericName[es]=Casino de bolsillo
+Comment=Poker with dice, Texas Hold'em and Blackjack, against bots or on your Wi-Fi
+Comment[es]=Póker con dados, Texas Hold'em y Blackjack, contra bots o en tu red local
+Exec=poker_dice_dash
+Icon=io.github.abdicobos.pokerdicedash
+Terminal=false
+Categories=Game;CardGame;
+Keywords=poker;dice;blackjack;texas;holdem;cards;casino;lan;
+Keywords[es]=póker;dados;blackjack;texas;cartas;casino;red;

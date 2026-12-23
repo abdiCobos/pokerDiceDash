@@ -2,14 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
+import 'app_version.dart';
 import 'providers/game_provider.dart';
 import 'services/p2p_service.dart';
 import 'services/game_settings.dart';
+import 'services/logger_service.dart';
 import 'l10n/l10n.dart';
 import 'ui/screens/lobby_screen.dart';
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  // Desktop: keep a local log the player can copy from Ajustes into a bug report.
+  AppLogger().startFile(appVersion);
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    AppLogger().error('Flutter: ${details.exceptionAsString()}', details.stack);
+  };
+  binding.platformDispatcher.onError = (error, stack) {
+    AppLogger().error('Uncaught: $error', stack);
+    return false; // keep the default handling
+  };
 
 
   SystemChrome.setPreferredOrientations([
