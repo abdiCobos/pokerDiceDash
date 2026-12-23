@@ -25,6 +25,8 @@ description: Preparing a Poker Dice Dash release for F-Droid (applicationId, FOS
 - No secrets or leftover service configs (`firebase.json`, `google-services.json`).
 
 # Windows release (GitHub Releases)
+- Release notes are bilingual: the full English text first (title, `**English** · [Español](#español)`, what's new,
+  Downloads, How to install), then `---` and `## Español` with the same content. Never Spanish only.
 - `powershell -ExecutionPolicy Bypass -File windows/packaging/build_release.ps1` builds and writes
   `dist/PokerDiceDash-<ver>-windows-x64.zip` and, with Inno Setup 6 installed (user scope, winget
   `JRSoftware.InnoSetup`), `dist/PokerDiceDash-<ver>-setup.exe`. `dist/` is git-ignored.
