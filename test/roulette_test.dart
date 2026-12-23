@@ -23,6 +23,14 @@ void humanPlays(GameProvider g) {
   final local = g.players.where((p) => p.isLocal).firstOrNull;
   if (local != null && local.chipBalance < 300 && g.state.status == GameStatus.finished && g.roulette == null) {
     g.debugSetChips(local.id, 1000);
+    local.isBankrupt = false; // as a rebuy does (broke seats are marked at the end of the hand)
+  }
+  // Bots are out when broke now; these event tests need opponents for many hands.
+  if (g.state.status == GameStatus.finished) {
+    for (final b in g.players.where((p) => p.isBot && p.chipBalance == 0)) {
+      g.debugSetChips(b.id, 1000);
+      b.isBankrupt = false;
+    }
   }
   final idx = g.state.currentPlayerIndex;
   if (idx < 0 || idx >= g.players.length || g.roulette != null) return;
@@ -159,7 +167,8 @@ void main() {
       humanPlays(g);
     }
     final r = g.roulette!;
-    for (var i = 0; i < 200 && r.wagers.isEmpty; i++) {
+    // The bot decides 4.5 to 10.5 s after the wheel shows up: wait for it.
+    for (var i = 0; i < 300 && r.wagers.isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
     g.placeRouletteBet(g.localPlayerId, const RouletteBet(RouletteBetKind.red, 0));
@@ -175,6 +184,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       humanPlays(g);
     }
+    await tester.pump(const Duration(seconds: 1)); // the pot is paid
+    humanPlays(g); // keeps the human in chips (the roulette needs 50)
     g.scheduleNewRound(); // what the end of a hand does: no event due yet, the 5 s timer starts
     expect(g.roulette, isNull);
     final round = g.roundCounter;

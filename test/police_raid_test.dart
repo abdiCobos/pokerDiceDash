@@ -30,6 +30,14 @@ void humanPlays(GameProvider g) {
       g.raid == null &&
       !g.isJailed(local.id)) {
     g.debugSetChips(local.id, 1000);
+    local.isBankrupt = false; // as a rebuy does (broke seats are marked at the end of the hand)
+  }
+  // Bots are out when broke now; these event tests need opponents for many hands.
+  if (g.state.status == GameStatus.finished) {
+    for (final b in g.players.where((p) => p.isBot && p.chipBalance == 0)) {
+      g.debugSetChips(b.id, 1000);
+      b.isBankrupt = false;
+    }
   }
   final idx = g.state.currentPlayerIndex;
   if (idx < 0 || idx >= g.players.length || g.raid != null) return;
@@ -355,6 +363,7 @@ void main() {
         final host = ana.players.where((p) => p.id == ana.localPlayerId).firstOrNull;
         if (host != null && host.chipBalance < 300 && ana.state.status == GameStatus.finished && ana.raid == null) {
           ana.debugSetChips(host.id, 1000);
+          host.isBankrupt = false;
         }
         for (final g in [ana, luis]) {
           final idx = g.state.currentPlayerIndex;
