@@ -1,0 +1,43 @@
+POKER DICE DASH - Linux (x64)
+=============================
+
+ENGLISH
+-------
+How to play
+1. Extract the archive anywhere (for example in your home folder).
+2. Open the PokerDiceDash folder and run ./poker_dice_dash
+   (or double-click poker_dice_dash in your file manager).
+Nothing gets installed. To uninstall, delete the folder.
+
+Requirements
+Debian 12, Ubuntu 22.04 or newer (glibc 2.34+), 64-bit.
+A normal desktop already has what the game needs. If it does not start, install:
+  sudo apt install libgtk-3-0 libgstreamer1.0-0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good libegl1 libgles2
+(Fedora: sudo dnf install gtk3 gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good mesa-libEGL mesa-libGLES)
+
+LAN play (Wi-Fi)
+All devices on the same Wi-Fi. If a firewall is on, allow TCP port 47474 and UDP 47475.
+If the room does not show up in the list, use "By IP" with the address the room shows.
+
+ESPAÑOL
+-------
+Cómo jugar
+1. Descomprime el archivo donde quieras (por ejemplo, en tu carpeta personal).
+2. Abre la carpeta PokerDiceDash y ejecuta ./poker_dice_dash
+   (o haz doble clic en poker_dice_dash desde tu gestor de archivos).
+No se instala nada. Para desinstalar, borra la carpeta.
+
+Requisitos
+Debian 12, Ubuntu 22.04 o posterior (glibc 2.34+), de 64 bits.
+Un escritorio normal ya trae lo que necesita el juego. Si no abre, instala:
+  sudo apt install libgtk-3-0 libgstreamer1.0-0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good libegl1 libgles2
+(Fedora: sudo dnf install gtk3 gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good mesa-libEGL mesa-libGLES)
+
+Jugar en red (Wi-Fi)
+Todos los dispositivos en la misma Wi-Fi. Si tienes un cortafuegos activo, permite el
+puerto TCP 47474 y UDP 47475. Si la sala no aparece, usa "Por IP" con la dirección que
+muestra la sala.
+
+License / Licencia
+Free software under GPL-3.0-or-later (see LICENSE.txt). Software libre bajo GPL-3.0-or-later.
+Source / Código: https://github.com/abdiCobos/pokerDiceDash

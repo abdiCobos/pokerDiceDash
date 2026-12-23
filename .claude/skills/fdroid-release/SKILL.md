@@ -35,6 +35,17 @@ description: Preparing a Poker Dice Dash release for F-Droid (applicationId, FOS
 - Never change the `AppId` GUID in `poker_dice_dash.iss`: upgrades depend on it. Version comes from pubspec.
 - Test: silent install `/VERYSILENT /CURRENTUSER`, run the game, then uninstall from the registry's UninstallString.
 
+# Linux release (GitHub Releases)
+- In WSL Ubuntu (Flutter 3.38.9 at ~/flutter): sync the checkout to ~/pdd_build and run
+  `FLUTTER=~/flutter/bin/flutter bash linux/packaging/build_release.sh` -> `dist/PokerDiceDash-<ver>-linux-x64.tar.gz`
+  (folder PokerDiceDash/ with the bundle, LEEME.txt bilingual, LICENSE.txt). Copy it to the Windows dist/.
+- Drive WSL through a script FILE (`wsl -d Ubuntu -- bash /mnt/c/.../script.sh` with MSYS_NO_PATHCONV=1), never an
+  inline `bash -c '...$VAR...'`: Git Bash / wsl.exe can empty the variables (an inline rsync once ran on `/`).
+- linux/CMakeLists.txt pins GLib to the 2.74 API so the binary opens on Debian 12 (needs glibc 2.34+:
+  Debian 12, Ubuntu 22.04 or newer). Desktop deps: GTK 3, GStreamer (audioplayers), Mesa EGL/GLES.
+- Test: Docker Desktop, `debian:12` and `ubuntu:22.04` with those libs + Xvfb, extract the tarball, run 12 s,
+  screenshot with xwd. nsd has no Linux plugin: discovery uses the UDP beacon (47475) and "Por IP" (TCP 47474).
+
 # Testing the recipe in WSL Ubuntu (before tagging / sending the MR)
 - Ubuntu already has `fdroidserver`, `openjdk-17-jdk-headless`, `unzip` (the user ran the sudo apt
   install; never type the sudo password). Use JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 (default java is 25).
