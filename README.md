@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/abdiCobos/pokerDiceDash/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/abdiCobos/pokerDiceDash?label=download&color=2e7d32"></a>
-  <img alt="Android and Windows" src="https://img.shields.io/badge/platforms-Android%20%7C%20Windows-d4af37">
+  <img alt="Android, Windows and Linux" src="https://img.shields.io/badge/platforms-Android%20%7C%20Windows%20%7C%20Linux-d4af37">
   <a href="LICENSE"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
 </p>
 
@@ -57,6 +57,7 @@ The game starts in the **luxury casino**, with chandeliers, neon and slot machin
 | **Quiver Launcher** | Install and update it from [Quiver Launcher](https://quiverlauncher.com/apps/poker-dice-dash) |
 | **Android** | `PokerDiceDash-<version>.apk` from [Releases](https://github.com/abdiCobos/pokerDiceDash/releases/latest) (F-Droid coming soon) |
 | **Windows 10/11** | Installer `PokerDiceDash-<version>-setup.exe` or portable `PokerDiceDash-<version>-windows-x64.zip` from [Releases](https://github.com/abdiCobos/pokerDiceDash/releases/latest) |
+| **Linux 64-bit** (Debian 12, Ubuntu 22.04 or newer) | `PokerDiceDash-<version>-linux-x64.tar.gz` from [Releases](https://github.com/abdiCobos/pokerDiceDash/releases/latest): extract it and run `poker_dice_dash` |
 
 > **Windows:** the game has no paid code-signing certificate, so SmartScreen may show "Windows protected your PC". Click **More info → Run anyway**. The first time you host a room, allow access on **private networks**.
 
@@ -96,7 +97,7 @@ Three levels (easy, normal and hard). They work out their odds, bluff, and each 
 
 ## Local network multiplayer
 
-- Host a room and join from other phones or Windows PCs on the **same Wi-Fi network**; you can also join by IP.
+- Host a room and join from other phones or Windows and Linux PCs on the **same Wi-Fi network**; you can also join by IP.
 - Poker and Blackjack over the network, with an optional password.
 - Automatic reconnection: if someone loses signal they get their seat back, and the table keeps going meanwhile.
 - The host is in charge: each player only receives their own cards until the hand ends.
@@ -115,6 +116,7 @@ flutter run
 
 - **APK:** `flutter build apk --release`
 - **Windows (ZIP and installer):** `powershell -ExecutionPolicy Bypass -File windows/packaging/build_release.ps1` (the installer needs [Inno Setup 6](https://jrsoftware.org/isinfo.php))
+- **Linux (tar.gz):** `bash linux/packaging/build_release.sh` on Linux or WSL
 - **Tests:** `flutter test`
 
 ## For developers: the engine on its own
